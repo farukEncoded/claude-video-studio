@@ -14,6 +14,9 @@ a feature needs one.
 
 - **Create:** ads, promos, intros, explainers, product demos and announcements. Give it a website, a script,
   notes, images, a logo or a whole folder; it writes the words with you, then voices, animates, checks and renders.
+- **Free music:** no track? It finds free music and sound effects whose licences allow ads (CC0, public domain,
+  CC BY via [Openverse](https://openverse.org): Jamendo, ccMixter, Freesound, Wikimedia), lets you pick and listen,
+  downloads it into the project and keeps the credit line you need for the post.
 - **Edit:** cut silences and pauses, add captions (transcribed locally), put your logo on, add music under a voice,
   add an intro or end card, and export for every platform at the right loudness.
 - **Remember your defaults:** platform, language, voice, style, brand colours and logo, output folder. Change them
@@ -112,7 +115,7 @@ recommended answer each time. A create session goes like this:
    logo and images. It never invents prices, reviews or claims.
 3. **Brief and words:** a short brief and a script for you to approve, with 2–3 hook options.
 4. **Voice and music:** AI voice (local Kokoro, or Gemini / ElevenLabs with a key), your own recording, or none.
-   Music is your track or a free library suggestion.
+   Music is your own track, or free music it finds online for you to pick (licences that allow ads only).
 5. **Build and check:** it builds the HyperFrames project, checks layout, contrast and timing, and looks at
    still frames before rendering.
 6. **Render and export:** MP4s per platform at −14 LUFS, plus extra language or aspect versions if you want them.
@@ -164,6 +167,7 @@ node ~/.claude/skills/video-studio/scripts/studio.mjs help
 | `config show` · `config set <key> <value>` · `preset save/use` | defaults and presets |
 | `new "<title>" --type ad --platform reels --lang en` | start a project |
 | `context <url\|folder\|file>` | gather facts and assets |
+| `music search "<mood>"` · `music get <id> --project <p>` | free music and sound effects, with credits |
 | `tts` · `build` · `check` · `render` · `clone --lang es` | voice, build, check, render, translate |
 | `probe` · `sheet` · `cut-silence` · `caption` · `export` | edit and deliver existing videos |
 
@@ -190,4 +194,6 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Ru
 ## License
 
 [MIT](LICENSE). HyperFrames, FFmpeg, Kokoro, Parakeet and whisper.cpp are separate projects under their own
-licences; music, fonts and footage you use keep theirs.
+licences; music, fonts and footage you use keep theirs. Free tracks come with their licence and credit line in
+the project's `CREDITS.md`; check them before publishing. Music search sends only your search words to
+Openverse.

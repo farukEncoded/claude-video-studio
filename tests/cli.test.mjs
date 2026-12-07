@@ -18,7 +18,7 @@ test.after(() => fs.rmSync(HOME, { recursive: true, force: true }));
 test('help lists the main commands', () => {
   const r = run('help');
   assert.equal(r.status, 0);
-  for (const c of ['doctor', 'setup', 'keys', 'config', 'new', 'tts', 'build', 'render', 'caption', 'export']) assert.match(r.stdout, new RegExp(`\\b${c}\\b`));
+  for (const c of ['doctor', 'setup', 'keys', 'config', 'new', 'music', 'tts', 'build', 'render', 'caption', 'export']) assert.match(r.stdout, new RegExp(`\\b${c}\\b`));
 });
 
 test('unknown command fails with a JSON error and a fix', () => {

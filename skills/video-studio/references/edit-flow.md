@@ -69,8 +69,10 @@ studio export <file> --platform reels,feed,youtube,square --reframe crop|pad|fit
 3. Join with FFmpeg (`ffmpeg-recipes.md` → "Join clips"), matching size, fps and audio.
 
 ### Music under footage, loudness
-`ffmpeg-recipes.md` → "Music under voice (ducking)". Then `studio export` for loudness. Only use music the person
-has the rights to.
+`ffmpeg-recipes.md` → "Music under voice (ducking)". Then `studio export` for loudness. Only music the person has
+the rights to, or free music found with `studio music search "<mood>" --length <video seconds> --json` and saved
+with `studio music get <id> --out <folder>/music --json` (the extension follows the file: `.mp3`, `.ogg`…; use the
+`file` it returns, and give them the credit line).
 
 ### Trim, speed, freeze, rotate
 `ffmpeg-recipes.md` has copy-paste commands. Always re-encode with the encode settings in `presets/platforms.json`.

@@ -70,8 +70,8 @@ Ask only what matters for this video (an intro needs no voice question; no foota
   {"label":"My recorded voice","description":"Send an audio or video file; I clean the pauses and time the captions to it"},
   {"label":"No voice","description":"Music and on-screen text only (most social videos play muted)"}]},
  {"question":"Music?","header":"Music","multiSelect":false,"options":[
-  {"label":"Yes, I'll send a track (Recommended)","description":"Any royalty-free track you have the rights to; I set the level under the voice and the fades"},
-  {"label":"Suggest where to get one","description":"I point you to free libraries for an upbeat track; you download it"},
+  {"label":"Find free music for me (Recommended)","description":"I search free libraries for tracks that allow ads, you pick one, I download it and keep the credit"},
+  {"label":"I'll send a track","description":"Any track you have the rights to; I set the level under the voice and the fades"},
   {"label":"No music","description":"Voice and on-screen text only"}]},
  {"question":"Look?","header":"Look","multiSelect":false,"options":[
   {"label":"My brand (Recommended)","description":"Colours, font and logo from your website or files"},
@@ -85,6 +85,20 @@ Ask only what matters for this video (an intro needs no voice question; no foota
 ```
 
 Other looks (playful, tech, corporate) are available under Other or when the brand suggests them.
+
+## Pick a track (after `studio music search`)
+
+First list the top 3 in the message, one line each with its `listen` link so they can hear it:
+`1. Upbeat Corporate - Soundrider/Dope · 1:40 · CC BY (credit in the post) · https://www.jamendo.com/track/1670486`
+
+```json
+{"questions":[{"question":"Which track should I use?","header":"Music","multiSelect":false,"options":[
+  {"label":"1. Upbeat Corporate (Recommended)","description":"Soundrider/Dope · 1:40 · CC BY: credit line goes in the post"},
+  {"label":"2. Corporate Music","description":"Ruslan Latypov · 2:27 · CC BY"},
+  {"label":"3. The Corporate Upbeat","description":"Soundrider/Dope · 2:01 · CC BY"},
+  {"label":"Search again","description":"Tell me other words: mood, genre, instrument, tempo"}]}]}
+```
+Recommend the best fit (long enough, matching mood, CC0 first when equal). "Other" lets them paste their own file.
 
 ## Brief confirmation
 

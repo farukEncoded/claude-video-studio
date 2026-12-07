@@ -56,7 +56,7 @@ Video types and ad craft (hooks, structure, CTAs): `references/ad-craft.md`.
    it, pt, hi, ja, zh. Other languages need a Gemini key (free tier) or ElevenLabs, or a recorded voice, or no
    voice (music + on-screen text). If a key is needed and `keys status` shows none → **Keys** below.
 4. **Round B** (one call, only what matters for this video): voice (AI voice · my recorded voice · no voice) ·
-   music (mood from the type · my own track · none) · look (brand colours from the website · bold · minimal ·
+   music (find free music for me · my own track · none) · look (brand colours from the website · bold · minimal ·
    luxury · playful · tech · corporate) · effort (quick · standard · polished).
 5. **Brief:** show 5–7 lines (type, platforms + length, language(s), the one message, offer + CTA, look, voice and
    music). One question: "Make it like this?" (Yes · Change something). Then write `brief.json`.
@@ -70,8 +70,12 @@ Video types and ad craft (hooks, structure, CTAs): `references/ad-craft.md`.
    (`--provider auto` picks ElevenLabs → Gemini → Kokoro; `--gender`, `--tone`, `--voice`). Then set
    `voice.file` and `voice.timing` in project.json. Recorded voice: `studio cut-silence` it first, then
    `hf transcribe` for timing (`references/voice-music-captions.md`).
-9. **Music:** their file → copy to `assets/audio/`, set `music.file`. None given → ask for a royalty-free track or
-   go without; never download music from unknown sites.
+9. **Music:** their file → copy to `assets/audio/`, set `music.file`. No track → find free music for them:
+   `studio music search "<mood> <genre>" --project <p> --json` (only licences that allow ads: CC0, public domain,
+   CC BY). Show the top 3 with length, licence and the `listen` link, ask which one (`questions.md` → "Pick a
+   track"), then `studio music get <id> --project <p> --json`: it downloads the track, sets `music.file`, and saves
+   the credit line to `CREDITS.md`. CC BY → give them the credit line to put in the post. Sound effects the same way
+   with `--sfx` and `--as sfx --at <scene or seconds>`. Never download from other sites (`voice-music-captions.md`).
 10. **Build and look:** `studio build <p> --json` (scenes follow the voice; captions, audio, fonts applied) →
     `studio check <p> --json` (0 errors required) → `studio hf snapshot <p> --review --json`, then look at
     `review-beats.jpg` (and a seam sheet if a cut looks wrong). Fix what looks wrong (`references/hyperframes-essentials.md`), rebuild.
