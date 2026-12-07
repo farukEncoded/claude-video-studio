@@ -1,5 +1,5 @@
 # Handoff — 2026-12-07 19:35 from claude-desktop/opus-5.5 (none) → next: anyone
-Task: T-002   Result: done (v0.2.0, committed locally, not pushed)
+Task: T-002   Result: done (v0.2.0, pushed; CI green on ubuntu, macos, windows)
 Did:
 - Free music from the internet in the create flow: `studio music search "<mood genre>" [--project p]
   [--length s] [--sfx] [--license free|credit|sharealike]` (Openverse: Jamendo, ccMixter, Wikimedia for music,
@@ -10,7 +10,7 @@ Did:
 - Tests: tests/music.test.mjs (pure functions + CLI errors, no network); 40/40 pass. Plugin version 0.2.0,
   CHANGELOG, README, AGENTS.md, D-009, T-002.
 Next:
-- Push when the user approves (public repo); check CI on 3 OSes.
+- Pushing to the public repo needs the user's go-ahead each time.
 - See STATE Next for plugin-install, HyperFrames 0.10.x and clean-machine tests.
 Watch out:
 - Openverse anonymous rate limits exist; search tries at most ~5 queries and stops once 6 tracks fit.
