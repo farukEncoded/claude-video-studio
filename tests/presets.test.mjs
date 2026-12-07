@@ -14,7 +14,7 @@ const templateVars = (name) => {
 };
 
 test('SKILL.md has frontmatter, stays short, and every referenced file exists', () => {
-  const md = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
+  const md = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
   const fm = md.match(/^---\n([\s\S]*?)\n---\n/);
   assert.ok(fm, 'frontmatter');
   assert.match(fm[1], /^name: video-studio$/m);
