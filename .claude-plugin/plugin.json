@@ -1,0 +1,10 @@
+{
+  "name": "video-studio",
+  "version": "0.1.0",
+  "description": "Interactive video studio for ads, promos, intros and explainers: asks a few questions, then builds, voices, captions and exports MP4s for every platform with HyperFrames + FFmpeg. Also edits existing videos (cut pauses, captions, resize). 30+ languages.",
+  "author": { "name": "farukEncoded", "url": "https://github.com/farukEncoded" },
+  "homepage": "https://github.com/farukEncoded/claude-video-studio",
+  "repository": "https://github.com/farukEncoded/claude-video-studio",
+  "license": "MIT",
+  "keywords": ["video", "ads", "hyperframes", "ffmpeg", "captions", "voice-over", "tts", "reels", "shorts", "multilingual"]
+}

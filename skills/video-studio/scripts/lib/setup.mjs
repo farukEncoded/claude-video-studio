@@ -1,0 +1,254 @@
+// Installs the toolchain. Without --yes it only prints the plan, so the agent can show it and ask first.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  IS_WIN, IS_MAC, which, runCapture, runLive, studioHome, printResult, say, isFile, versionAtLeast, UserError,
+} from './util.mjs';
+import { readConfig, writeConfig } from './config.mjs';
+import {
+  findFfmpeg, findFfprobe, findHyperframes, npmCommand, findPython, venvPython, pythonInfo, findWhisper,
+  findUnder, toolEnv, hyperframes,
+} from './tools.mjs';
+import { runDoctor, clearDoctorCache, hyperframesSkillsInstalled } from './doctor.mjs';
+
+const PROFILES = {
+  core: ['ffmpeg', 'hyperframes', 'chrome'],
+  full: ['ffmpeg', 'hyperframes', 'chrome', 'voice', 'captions', 'skills'],
+};
+
+function hasCmd(cmd, args = ['--version']) {
+  const r = runCapture(cmd, args, { timeout: 20000 });
+  return r.code === 0;
+}
+
+function canSudoSilently() { return !IS_WIN && hasCmd('sudo', ['-n', 'true']); }
+
+function linuxPkgManager() {
+  for (const [bin, install] of [['apt-get', ['install', '-y']], ['dnf', ['install', '-y']], ['pacman', ['-S', '--noconfirm']], ['zypper', ['install', '-y']]]) {
+    if (which(bin)) return { bin, install };
+  }
+  return null;
+}
+
+async function download(url, dest, label) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  say(`  downloading ${label || url}`);
+  const res = await fetch(url, { headers: { 'User-Agent': 'video-studio-setup' }, redirect: 'follow' });
+  if (!res.ok) throw new Error(`download failed (${res.status}) ${url}`);
+  const total = Number(res.headers.get('content-length')) || 0;
+  const file = fs.createWriteStream(dest);
+  let got = 0; let lastPct = -10;
+  for await (const chunk of res.body) {
+    file.write(chunk);
+    got += chunk.length;
+    if (total) { const pct = Math.floor((got / total) * 100); if (pct >= lastPct + 10) { say(`    ${pct}%`); lastPct = pct; } }
+  }
+  await new Promise((r) => file.end(r));
+  return dest;
+}
+
+function extract(archive, destDir) {
+  fs.mkdirSync(destDir, { recursive: true });
+  const r = runCapture('tar', ['-xf', archive, '-C', destDir], { timeout: 600000 });
+  if (r.code !== 0) throw new Error(`could not extract ${path.basename(archive)}: ${r.stderr.trim()}`);
+}
+
+function saveTool(key, value) {
+  const cfg = readConfig();
+  cfg.tools = { ...(cfg.tools || {}), [key]: value };
+  writeConfig(cfg);
+}
+
+// ---------- steps ----------
+
+async function stepFfmpeg(ctx) {
+  if (findFfmpeg() && findFfprobe()) return { status: 'skipped', detail: 'already installed' };
+  if (ctx.dry) return { status: 'planned', detail: IS_WIN ? 'winget install Gyan.FFmpeg (fallback: official static build)' : IS_MAC ? 'brew install ffmpeg' : 'package manager or official static build (no sudo needed)' };
+  if (IS_WIN && hasCmd('winget')) {
+    say('> Installing FFmpeg with winget (no admin needed)...');
+    await runLive('winget', ['install', '--id', 'Gyan.FFmpeg', '-e', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']);
+  } else if (IS_MAC) {
+    if (!which('brew')) return { status: 'manual', detail: 'Homebrew not found', fix: 'Install Homebrew from https://brew.sh, then run: brew install ffmpeg' };
+    say('> Installing FFmpeg with Homebrew...');
+    await runLive('brew', ['install', 'ffmpeg']);
+  } else if (!IS_WIN) {
+    const pm = linuxPkgManager();
+    if (pm && canSudoSilently()) {
+      say(`> Installing FFmpeg with ${pm.bin}...`);
+      await runLive('sudo', ['-n', pm.bin, ...pm.install, 'ffmpeg']);
+    }
+  }
+  if (!findFfmpeg() && (IS_WIN || process.platform === 'linux')) {
+    // Official static builds linked from ffmpeg.org (BtbN). No admin rights needed.
+    const arch = process.arch === 'arm64' ? 'arm64' : '64';
+    const name = IS_WIN ? `ffmpeg-master-latest-win${arch}-gpl.zip` : `ffmpeg-master-latest-linux${arch}-gpl.tar.xz`;
+    const url = `https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${name}`;
+    const tmp = path.join(os.tmpdir(), name);
+    const dest = path.join(studioHome(), 'ffmpeg');
+    await download(url, tmp, `FFmpeg static build (${name})`);
+    extract(tmp, dest);
+    try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+    const bin = findUnder(dest, IS_WIN ? 'ffmpeg.exe' : 'ffmpeg', 4);
+    if (bin) { saveTool('ffmpeg', bin); saveTool('ffprobe', path.join(path.dirname(bin), IS_WIN ? 'ffprobe.exe' : 'ffprobe')); }
+  }
+  const ok = findFfmpeg() && findFfprobe();
+  if (ok) { saveTool('ffmpeg', findFfmpeg()); saveTool('ffprobe', findFfprobe()); }
+  return ok ? { status: 'done', detail: findFfmpeg() } : { status: 'failed', fix: IS_MAC ? 'brew install ffmpeg' : 'Install FFmpeg 6+ from https://ffmpeg.org/download.html and run: studio.mjs config set-tool ffmpeg <path-to-ffmpeg>' };
+}
+
+async function stepHyperframes(ctx) {
+  const existing = findHyperframes({ allowNpx: false });
+  if (existing && !ctx.upgrade) return { status: 'skipped', detail: `already installed (${existing.entry})` };
+  if (ctx.dry) return { status: 'planned', detail: 'npm install -g hyperframes@latest' };
+  const npm = npmCommand('npm');
+  if (!npm) return { status: 'failed', fix: 'npm not found: reinstall Node.js 22 LTS from https://nodejs.org' };
+  say('> Installing the HyperFrames CLI (npm install -g hyperframes)...');
+  let code = await runLive(npm.cmd, [...npm.args, 'install', '-g', 'hyperframes@latest', '--no-fund', '--no-audit']);
+  if (code !== 0 || !findHyperframes({ allowNpx: false })) {
+    const prefix = path.join(studioHome(), 'npm-global');
+    say(`  global install failed (permissions?). Installing into ${prefix} instead...`);
+    code = await runLive(npm.cmd, [...npm.args, 'install', '-g', '--prefix', prefix, 'hyperframes@latest', '--no-fund', '--no-audit']);
+    const entry = [path.join(prefix, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs'), path.join(prefix, 'lib', 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs')].find(isFile);
+    if (entry) saveTool('hyperframes', entry);
+  }
+  const hf = findHyperframes({ allowNpx: false });
+  return hf ? { status: 'done', detail: hf.entry } : { status: 'failed', fix: 'Run in a terminal: npm install -g hyperframes' };
+}
+
+async function stepChrome(ctx) {
+  if (ctx.dry) return ctx.has('chrome') ? { status: 'skipped', detail: 'already installed' } : { status: 'planned', detail: 'hyperframes browser ensure (downloads Chrome headless, ~150 MB)' };
+  if (!findHyperframes({ allowNpx: false })) return { status: 'failed', fix: 'Install HyperFrames first' };
+  say('> Making sure the render browser is installed...');
+  const r = await hyperframes(['browser', 'ensure'], { live: true });
+  return r.code === 0 ? { status: 'done' } : { status: 'failed', fix: 'Run: studio.mjs hf browser ensure --force' };
+}
+
+async function stepVoice(ctx) {
+  const ready = findPython({ needKokoro: true });
+  if (ready) { saveTool('python', ready.path); return { status: 'skipped', detail: `Kokoro ready (Python ${ready.version})` }; }
+  if (ctx.dry) return { status: 'planned', detail: `Python venv at ${path.join(studioHome(), 'venv')} + pip install kokoro-onnx soundfile + voice model (~350 MB)` };
+  let py = findPython();
+  if (!py) {
+    if (IS_WIN && hasCmd('winget')) {
+      say('> Installing Python 3.12 (user scope)...');
+      await runLive('winget', ['install', '--id', 'Python.Python.3.12', '-e', '--scope', 'user', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']);
+      const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+      const p = path.join(local, 'Programs', 'Python', 'Python312', 'python.exe');
+      if (isFile(p)) py = pythonInfo(p);
+    } else if (IS_MAC && which('brew')) {
+      say('> Installing Python 3.12 with Homebrew...');
+      await runLive('brew', ['install', 'python@3.12']);
+    }
+    py = py || findPython();
+  }
+  if (!py) return { status: 'manual', fix: IS_WIN ? 'Install Python 3.12 from https://www.python.org/downloads/ then run setup again' : 'Install Python 3.10+ (e.g. sudo apt install python3 python3-venv) then run setup again' };
+  const vpy = venvPython();
+  if (!isFile(vpy)) {
+    say(`> Creating a private Python environment in ${path.dirname(path.dirname(vpy))}...`);
+    const r = runCapture(py.path, ['-m', 'venv', path.join(studioHome(), 'venv')], { timeout: 300000 });
+    if (r.code !== 0) return { status: 'failed', detail: r.stderr.trim().slice(-400), fix: IS_WIN ? 'Reinstall Python with pip/venv' : 'sudo apt install python3-venv, then run setup again' };
+  }
+  say('> Installing the Kokoro voice engine (pip install kokoro-onnx soundfile)...');
+  const code = await runLive(vpy, ['-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'kokoro-onnx', 'soundfile']);
+  const info = pythonInfo(vpy);
+  if (code !== 0 || !info?.kokoro) return { status: 'failed', fix: `Run: "${vpy}" -m pip install kokoro-onnx soundfile` };
+  saveTool('python', vpy);
+  if (findHyperframes({ allowNpx: false })) {
+    say('> Downloading the voice model (first run only)...');
+    const out = path.join(os.tmpdir(), `video-studio-voice-test-${process.pid}.wav`);
+    await hyperframes(['tts', 'Video Studio is ready.', '-o', out], { live: true, env: toolEnv({ HYPERFRAMES_PYTHON: vpy }) });
+    try { fs.unlinkSync(out); } catch { /* ignore */ }
+  }
+  return { status: 'done', detail: `Kokoro in ${vpy}` };
+}
+
+async function whisperWindows() {
+  const api = 'https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest';
+  const res = await fetch(api, { headers: { 'User-Agent': 'video-studio-setup', Accept: 'application/vnd.github+json' } });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  const rel = await res.json();
+  const asset = (rel.assets || []).find((a) => /^whisper-bin-x64\.zip$/i.test(a.name)) || (rel.assets || []).find((a) => /whisper-bin-x64.*\.zip$/i.test(a.name));
+  if (!asset) throw new Error('no whisper-bin-x64.zip in the latest whisper.cpp release');
+  const tmp = path.join(os.tmpdir(), asset.name);
+  const dest = path.join(studioHome(), 'whisper');
+  await download(asset.browser_download_url, tmp, `whisper.cpp ${rel.tag_name} (${asset.name})`);
+  extract(tmp, dest);
+  try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+  const bin = findUnder(dest, 'whisper-cli.exe', 4);
+  if (bin) saveTool('whisper', bin);
+  return bin;
+}
+
+async function stepCaptions(ctx) {
+  const results = [];
+  if (ctx.dry) {
+    const plan = [];
+    if (!ctx.has('parakeet')) plan.push('hyperframes models install parakeet (~600 MB)');
+    if (!ctx.has('whisper')) plan.push(IS_WIN ? 'whisper.cpp release build' : IS_MAC ? 'brew install whisper-cpp' : 'whisper.cpp (HyperFrames builds it on first use)');
+    return plan.length ? { status: 'planned', detail: plan.join(' + ') } : { status: 'skipped', detail: 'Parakeet and whisper.cpp already installed' };
+  }
+  if (findHyperframes({ allowNpx: false })) {
+    const list = await hyperframes(['models', 'list']);
+    if (/parakeet\S*\s+installed/i.test(list.stdout)) results.push('parakeet: already installed');
+    else {
+      say('> Installing Parakeet (local captions for 25 European languages)...');
+      const r = await hyperframes(['models', 'install', 'parakeet'], { live: true });
+      results.push(r.code === 0 ? 'parakeet: installed' : 'parakeet: not available on this system (whisper will be used)');
+    }
+  }
+  if (!findWhisper()) {
+    try {
+      if (IS_WIN) { say('> Installing whisper.cpp (captions in 99 languages)...'); const b = await whisperWindows(); results.push(b ? `whisper: ${b}` : 'whisper: download ok but whisper-cli.exe not found'); }
+      else if (IS_MAC && which('brew')) { say('> Installing whisper.cpp with Homebrew...'); await runLive('brew', ['install', 'whisper-cpp']); results.push(findWhisper() ? 'whisper: installed' : 'whisper: brew install failed'); }
+      else results.push('whisper: HyperFrames builds it on first use (needs git, cmake and a C++ compiler)');
+    } catch (e) { results.push(`whisper: ${e.message}`); }
+  } else results.push('whisper: already installed');
+  return { status: 'done', detail: results.join('; ') };
+}
+
+async function stepSkills(ctx) {
+  if (hyperframesSkillsInstalled() && !ctx.upgrade) return { status: 'skipped', detail: 'already installed' };
+  if (ctx.dry) return { status: 'planned', detail: 'hyperframes skills (installs the HyperFrames agent skills for Claude Code and other agents)' };
+  if (!findHyperframes({ allowNpx: false })) return { status: 'failed', fix: 'Install HyperFrames first' };
+  say('> Installing the HyperFrames agent skills...');
+  const env = toolEnv();
+  delete env.HYPERFRAMES_SKIP_SKILLS;
+  const r = await hyperframes(['skills'], { live: true, env });
+  return r.code === 0 ? { status: 'done' } : { status: 'failed', fix: 'Run: npx skills add heygen-com/hyperframes --all' };
+}
+
+const STEPS = { ffmpeg: stepFfmpeg, hyperframes: stepHyperframes, chrome: stepChrome, voice: stepVoice, captions: stepCaptions, skills: stepSkills };
+
+export async function cmdSetup(args) {
+  if (!versionAtLeast(process.versions.node, '22.0.0')) {
+    throw new UserError(`Node.js ${process.versions.node} is too old (HyperFrames needs 22+).`, 'Run scripts/bootstrap.ps1 (Windows) or scripts/bootstrap.sh (macOS/Linux) first.');
+  }
+  const profile = args.profile || (args.with || args.only ? null : 'core');
+  let steps = args.only ? [...args.only] : [...(PROFILES[profile] || PROFILES.core)];
+  for (const w of args.with || []) if (!steps.includes(w)) steps.push(w);
+  if (args.with && !args.only && !profile) steps = [...new Set([...PROFILES.core, ...steps])];
+  const unknown = steps.filter((s) => !STEPS[s]);
+  if (unknown.length) throw new UserError(`Unknown setup step(s): ${unknown.join(', ')}`, `Steps: ${Object.keys(STEPS).join(', ')}`);
+
+  const ctx = { dry: !args.yes, upgrade: Boolean(args.upgrade), has: () => false };
+  if (ctx.dry) {
+    // A plan should only list what is really missing.
+    const before = await runDoctor();
+    ctx.has = (id) => before.checks.some((c) => c.id === id && c.status === 'ok');
+  }
+  const results = [];
+  for (const s of steps) {
+    try { results.push({ step: s, ...(await STEPS[s](ctx)) }); }
+    catch (e) { results.push({ step: s, status: 'failed', detail: e.message }); }
+  }
+  clearDoctorCache();
+  const doctor = ctx.dry ? null : await runDoctor();
+  const result = { dryRun: ctx.dry, steps: results, ready: doctor?.ready, ok: doctor?.ok, next: doctor?.next };
+  printResult(result, args.json, (r) => {
+    const lines = [r.dryRun ? 'Setup plan (nothing installed yet; add --yes to install):' : 'Setup results:'];
+    for (const s of r.steps) lines.push(`  ${s.step.padEnd(12)} ${s.status}${s.detail ? `  ${s.detail}` : ''}${s.fix ? `\n               fix: ${s.fix}` : ''}`);
+    if (!r.dryRun) lines.push('', r.ok ? 'READY: core tools are installed.' : `Still missing: ${(r.next || []).join(' | ')}`);
+    return lines.join('\n');
+  });
+}

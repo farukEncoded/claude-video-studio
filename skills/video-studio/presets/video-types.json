@@ -1,0 +1,194 @@
+{
+  "$comment": "Video types offered in the create flow. 'scenes' are the template scenes used, in order; studio.mjs new drops optional ones (marked ?) for short lengths. 'weights' share the timeline; 'minSeconds' keeps scenes readable (a closing CTA needs about 3 s). Craft notes for each type: references/video-types.md.",
+  "minSeconds": {
+    "hook": 2,
+    "cta": 3,
+    "reveal": 3
+  },
+  "types": {
+    "ad": {
+      "label": "Ad",
+      "summary": "Paid social or performance ad: stop the scroll, show the offer, one clear call to action.",
+      "template": "ad",
+      "defaultLength": 20,
+      "lengthChoices": [
+        6,
+        15,
+        20,
+        30
+      ],
+      "platforms": [
+        "reels"
+      ],
+      "voice": "ai",
+      "music": "upbeat",
+      "captions": true,
+      "scenes": [
+        "hook",
+        "value?",
+        "proof?",
+        "offer?",
+        "cta"
+      ],
+      "weights": {
+        "hook": 0.18,
+        "value": 0.32,
+        "proof": 0.2,
+        "offer": 0.12,
+        "cta": 0.18
+      },
+      "beats": "Hook (0-2 s: movement + 6 words or fewer) -> value or problem/solution -> proof (real result, review or demo) -> offer -> CTA that matches the ad button."
+    },
+    "promo": {
+      "label": "Promo / launch",
+      "summary": "Product, feature, sale or event promotion with a little more story than an ad.",
+      "template": "ad",
+      "defaultLength": 30,
+      "lengthChoices": [
+        15,
+        30,
+        45,
+        60
+      ],
+      "platforms": [
+        "reels",
+        "youtube"
+      ],
+      "voice": "ai",
+      "music": "energetic",
+      "captions": true,
+      "scenes": [
+        "hook",
+        "value",
+        "proof?",
+        "offer?",
+        "cta"
+      ],
+      "weights": {
+        "hook": 0.15,
+        "value": 0.35,
+        "proof": 0.22,
+        "offer": 0.1,
+        "cta": 0.18
+      },
+      "beats": "Hook -> tension (the old way / the problem) -> reveal (the product) -> proof -> payoff -> end card with CTA."
+    },
+    "intro": {
+      "label": "Intro / logo reveal",
+      "summary": "Short brand, channel or video intro: logo and tagline, no voice by default.",
+      "template": "intro",
+      "defaultLength": 5,
+      "lengthChoices": [
+        3,
+        5,
+        8
+      ],
+      "platforms": [
+        "youtube"
+      ],
+      "voice": "none",
+      "music": "impact",
+      "captions": false,
+      "scenes": [
+        "reveal"
+      ],
+      "weights": {
+        "reveal": 1
+      },
+      "beats": "Build-up (0-40%) -> logo lands with a hit (40-60%) -> tagline (60-90%) -> hold."
+    },
+    "explainer": {
+      "label": "Explainer / how it works",
+      "summary": "Explain a product or idea simply: problem, how it works in 3 steps, result.",
+      "template": "ad",
+      "defaultLength": 45,
+      "lengthChoices": [
+        30,
+        45,
+        60,
+        90
+      ],
+      "platforms": [
+        "youtube"
+      ],
+      "voice": "ai",
+      "music": "calm",
+      "captions": true,
+      "scenes": [
+        "hook",
+        "value",
+        "proof?",
+        "cta"
+      ],
+      "weights": {
+        "hook": 0.15,
+        "value": 0.5,
+        "proof": 0.17,
+        "cta": 0.18
+      },
+      "beats": "Problem in one line -> 3 steps (one idea each) -> result or proof -> what to do next."
+    },
+    "demo": {
+      "label": "Product demo",
+      "summary": "Show the real product or app working, screen by screen.",
+      "template": "ad",
+      "defaultLength": 30,
+      "lengthChoices": [
+        15,
+        30,
+        60
+      ],
+      "platforms": [
+        "youtube",
+        "reels"
+      ],
+      "voice": "ai",
+      "music": "calm",
+      "captions": true,
+      "scenes": [
+        "hook",
+        "value",
+        "proof?",
+        "cta"
+      ],
+      "weights": {
+        "hook": 0.12,
+        "value": 0.55,
+        "proof": 0.15,
+        "cta": 0.18
+      },
+      "beats": "The result first -> the real screens doing it (big, cropped to the action) -> the result again -> CTA."
+    },
+    "announcement": {
+      "label": "Announcement / event",
+      "summary": "News, opening, event, webinar or sale date: what, when, where, how to join.",
+      "template": "ad",
+      "defaultLength": 15,
+      "lengthChoices": [
+        10,
+        15,
+        30
+      ],
+      "platforms": [
+        "reels",
+        "feed"
+      ],
+      "voice": "ai",
+      "music": "upbeat",
+      "captions": true,
+      "scenes": [
+        "hook",
+        "value?",
+        "offer",
+        "cta"
+      ],
+      "weights": {
+        "hook": 0.25,
+        "value": 0.25,
+        "offer": 0.25,
+        "cta": 0.25
+      },
+      "beats": "The news in 6 words -> why it matters -> date / place / price -> how to join."
+    }
+  }
+}

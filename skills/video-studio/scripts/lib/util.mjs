@@ -1,0 +1,237 @@
+// Shared helpers: arguments, paths, JSON files, processes, output. No dependencies.
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const IS_WIN = process.platform === 'win32';
+export const IS_MAC = process.platform === 'darwin';
+export const SCRIPTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const SKILL_DIR = path.resolve(SCRIPTS_DIR, '..');
+export const STUDIO_JS = path.join(SCRIPTS_DIR, 'studio.mjs');
+
+/** Per-user home of the studio: config, keys, venv, caches. Override with VIDEO_STUDIO_HOME. */
+export function studioHome() {
+  return process.env.VIDEO_STUDIO_HOME
+    ? path.resolve(expandHome(process.env.VIDEO_STUDIO_HOME))
+    : path.join(os.homedir(), '.video-studio');
+}
+
+export function expandHome(p) {
+  if (!p) return p;
+  if (p === '~') return os.homedir();
+  if (p.startsWith('~/') || p.startsWith('~\\')) return path.join(os.homedir(), p.slice(2));
+  return p;
+}
+
+/**
+ * Minimal argv parser.
+ * spec.booleans: flags that take no value. spec.arrays: keys that may repeat or take comma lists.
+ * Returns { _: positionals, ...options }. Supports --k v, --k=v, --no-k, and "--" (rest is positional).
+ */
+export function parseArgs(argv, spec = {}) {
+  const booleans = new Set(spec.booleans || []);
+  const arrays = new Set(spec.arrays || []);
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--') { out._.push(...argv.slice(i + 1)); break; }
+    if (!a.startsWith('--') || a === '--') { out._.push(a); continue; }
+    let key = a.slice(2);
+    let val;
+    const eq = key.indexOf('=');
+    if (eq >= 0) { val = key.slice(eq + 1); key = key.slice(0, eq); }
+    if (key.startsWith('no-') && booleans.has(key.slice(3)) && val === undefined) {
+      out[camel(key.slice(3))] = false; continue;
+    }
+    const k = camel(key);
+    if (booleans.has(key)) {
+      out[k] = val === undefined ? true : !/^(0|false|no)$/i.test(val);
+      continue;
+    }
+    if (val === undefined) {
+      const next = argv[i + 1];
+      if (next === undefined || (next.startsWith('--') && next.length > 2)) { val = true; }
+      else { val = next; i++; }
+    }
+    if (arrays.has(key)) {
+      const parts = val === true ? [] : String(val).split(',').map((s) => s.trim()).filter(Boolean);
+      out[k] = [...(out[k] || []), ...parts];
+    } else {
+      out[k] = val;
+    }
+  }
+  return out;
+}
+
+function camel(s) { return s.replace(/-([a-z])/g, (_, c) => c.toUpperCase()); }
+
+export function readJson(file, fallback = undefined) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (e) { if (fallback !== undefined) return fallback; throw e; }
+}
+
+/** Atomic JSON write (tmp + rename) so a crash never leaves half a config. */
+export function writeJson(file, data, mode) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', mode ? { mode } : undefined);
+  fs.renameSync(tmp, file);
+}
+
+export function writeText(file, text, mode) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, text, mode ? { mode } : undefined);
+  fs.renameSync(tmp, file);
+}
+
+export function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+/** Deep merge; arrays and scalars from `b` replace those in `a`. Keys starting with $ are dropped. */
+export function deepMerge(a, b) {
+  if (!isPlainObject(a)) return clone(b);
+  if (!isPlainObject(b)) return b === undefined ? clone(a) : clone(b);
+  const out = {};
+  for (const [k, v] of Object.entries(a)) if (!k.startsWith('$')) out[k] = clone(v);
+  for (const [k, v] of Object.entries(b)) {
+    if (k.startsWith('$') || v === undefined) continue;
+    out[k] = isPlainObject(v) && isPlainObject(out[k]) ? deepMerge(out[k], v) : clone(v);
+  }
+  return out;
+}
+
+export function clone(v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
+
+export function getPath(obj, dotted) {
+  return dotted.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+
+export function setPath(obj, dotted, value) {
+  const keys = dotted.split('.');
+  let o = obj;
+  for (const k of keys.slice(0, -1)) {
+    if (!isPlainObject(o[k])) o[k] = {};
+    o = o[k];
+  }
+  o[keys[keys.length - 1]] = value;
+  return obj;
+}
+
+export function unsetPath(obj, dotted) {
+  const keys = dotted.split('.');
+  let o = obj;
+  for (const k of keys.slice(0, -1)) { if (!isPlainObject(o[k])) return obj; o = o[k]; }
+  delete o[keys[keys.length - 1]];
+  return obj;
+}
+
+/** Parse a CLI value: JSON when it parses (numbers, booleans, arrays, objects), else a string. */
+export function parseValue(raw) {
+  if (typeof raw !== 'string') return raw;
+  const t = raw.trim();
+  if (t === '') return '';
+  try { return JSON.parse(t); } catch { return raw; }
+}
+
+export function slugify(s, max = 48) {
+  const slug = String(s || '')
+    .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, max).replace(/-+$/g, '');
+  return slug || 'video';
+}
+
+/** Find an executable on PATH (honours PATHEXT on Windows). Returns absolute path or null. */
+export function which(cmd, extraDirs = []) {
+  if (!cmd) return null;
+  if (path.isAbsolute(cmd)) return isFile(cmd) ? cmd : null;
+  const dirs = [...extraDirs, ...(process.env.PATH || '').split(path.delimiter)].filter(Boolean);
+  const exts = IS_WIN ? ['', ...(process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM').split(';').map((e) => e.toLowerCase())] : [''];
+  for (const d of dirs) {
+    for (const e of exts) {
+      const p = path.join(d.replace(/^"|"$/g, ''), cmd + e);
+      if (isFile(p)) return p;
+    }
+  }
+  return null;
+}
+
+export function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
+export function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
+
+/**
+ * Run a program and capture output. Never uses a shell, so arguments need no quoting.
+ * Windows .cmd/.bat files cannot be spawned without a shell; callers resolve those to node scripts first.
+ */
+export function runCapture(cmd, args = [], opts = {}) {
+  const r = spawnSync(cmd, args, {
+    encoding: 'utf8',
+    windowsHide: true,
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: opts.timeout ?? 120000,
+    cwd: opts.cwd,
+    env: opts.env || process.env,
+    input: opts.input,
+  });
+  return {
+    code: r.status ?? (r.error ? -1 : 0),
+    stdout: r.stdout || '',
+    stderr: (r.stderr || '') + (r.error ? String(r.error.message || r.error) : ''),
+    error: r.error,
+  };
+}
+
+/** Run with live output (inherits stdio). Resolves with the exit code. */
+export function runLive(cmd, args = [], opts = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, {
+      // Child stdout -> our stderr by default: stdout is reserved for our own (JSON) result.
+      stdio: opts.stdio || ['inherit', 2, 2],
+      cwd: opts.cwd,
+      env: opts.env || process.env,
+      windowsHide: true,
+    });
+    child.on('error', (e) => { process.stderr.write(`  ! ${cmd}: ${e.message}\n`); resolve(-1); });
+    child.on('close', (code) => resolve(code ?? -1));
+  });
+}
+
+/** Progress and messages go to stderr so stdout stays clean JSON when --json is used. */
+export function say(msg = '') { process.stderr.write(msg + '\n'); }
+
+export function printResult(result, asJson, human) {
+  if (asJson) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+  else if (human) process.stdout.write(human(result) + '\n');
+  else process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+}
+
+export class UserError extends Error {
+  constructor(message, fix) { super(message); this.fix = fix; }
+}
+
+export function fmtSeconds(s) {
+  if (!Number.isFinite(s)) return '?';
+  return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+}
+
+export function round(n, d = 3) { const f = 10 ** d; return Math.round(n * f) / f; }
+
+export function loadPreset(name) {
+  return readJson(path.join(SKILL_DIR, 'presets', `${name}.json`));
+}
+
+export function versionAtLeast(version, min) {
+  const a = String(version).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const b = String(min).split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+  return true;
+}
+
+export function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}

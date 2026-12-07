@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# deps / builds
+node_modules/
+.venv/
+__pycache__/
+dist/
+build/
+
+# media and renders made while testing
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+renders/
+exports/
+test-output/
+.hyperframes/
+
+# OS
+.DS_Store
+Thumbs.db
