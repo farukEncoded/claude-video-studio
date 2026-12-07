@@ -1,0 +1,70 @@
+{
+  "$comment": "Visual styles for the templates. Fonts are HyperFrames bundled families (they resolve by name). 'brand' starts from 'bold' and is overridden by the brand's own colours, font and logo. motion.speed scales entrance durations (1 = default).",
+  "styles": {
+    "brand": {
+      "label": "Match my brand",
+      "summary": "Colours, font and logo from the website or brand kit; motion from 'bold'.",
+      "base": "bold"
+    },
+    "bold": {
+      "label": "Bold & punchy",
+      "summary": "Big condensed type, high contrast, one loud accent, fast cuts.",
+      "colors": { "bg": "#0B0B0F", "bg2": "#1A1A22", "ink": "#FFFFFF", "muted": "#B8B8C6", "accent": "#FFD400", "accentInk": "#0B0B0F" },
+      "fonts": { "display": "Archivo Black", "body": "Inter" },
+      "case": "uppercase",
+      "radius": 18,
+      "motion": { "speed": 1, "enter": "expo.out", "spring": "back.out(1.6)" },
+      "music": "upbeat"
+    },
+    "minimal": {
+      "label": "Clean & minimal",
+      "summary": "Light ground, lots of space, one accent colour, calm motion.",
+      "colors": { "bg": "#F7F7F4", "bg2": "#FFFFFF", "ink": "#111111", "muted": "#5E5E66", "accent": "#2F5BFF", "accentInk": "#FFFFFF" },
+      "fonts": { "display": "Inter", "body": "Inter" },
+      "case": "none",
+      "radius": 14,
+      "motion": { "speed": 1.25, "enter": "power3.out", "spring": "back.out(1.2)" },
+      "music": "calm"
+    },
+    "luxury": {
+      "label": "Premium / luxury",
+      "summary": "Serif display, dark ground, gold accent, slow elegant moves.",
+      "colors": { "bg": "#0E0C0A", "bg2": "#1C1813", "ink": "#F4EFE6", "muted": "#B9AE9C", "accent": "#C9A45C", "accentInk": "#0E0C0A" },
+      "fonts": { "display": "Playfair Display", "body": "Montserrat" },
+      "case": "none",
+      "radius": 4,
+      "motion": { "speed": 1.5, "enter": "power2.out", "spring": "power3.out" },
+      "music": "elegant"
+    },
+    "playful": {
+      "label": "Playful & friendly",
+      "summary": "Rounded type, bright colours, bouncy springs.",
+      "colors": { "bg": "#FFF4E8", "bg2": "#FFFFFF", "ink": "#22163D", "muted": "#6B5E85", "accent": "#FF4F8B", "accentInk": "#FFFFFF" },
+      "fonts": { "display": "Poppins", "body": "Nunito" },
+      "case": "none",
+      "radius": 28,
+      "motion": { "speed": 1, "enter": "back.out(1.7)", "spring": "elastic.out(1, 0.55)" },
+      "music": "happy"
+    },
+    "tech": {
+      "label": "Tech / dark mode",
+      "summary": "Dark navy, neon accent, mono details, precise moves.",
+      "colors": { "bg": "#070B1A", "bg2": "#111936", "ink": "#EAF0FF", "muted": "#8E9BC4", "accent": "#36F1CD", "accentInk": "#070B1A" },
+      "fonts": { "display": "Outfit", "body": "Inter" },
+      "case": "none",
+      "radius": 12,
+      "motion": { "speed": 0.9, "enter": "expo.out", "spring": "back.out(1.3)" },
+      "music": "electronic"
+    },
+    "corporate": {
+      "label": "Corporate / trustworthy",
+      "summary": "White and blue, clear sans type, steady motion.",
+      "colors": { "bg": "#FFFFFF", "bg2": "#EEF3FA", "ink": "#0C2340", "muted": "#4B5D78", "accent": "#0A66C2", "accentInk": "#FFFFFF" },
+      "fonts": { "display": "Montserrat", "body": "Lato" },
+      "case": "none",
+      "radius": 10,
+      "motion": { "speed": 1.2, "enter": "power3.out", "spring": "back.out(1.2)" },
+      "music": "corporate"
+    }
+  }
+}

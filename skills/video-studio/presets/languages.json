@@ -1,0 +1,46 @@
+{
+  "$comment": "Language support. font: a Google Fonts family that draws the script (null = the style's own font works). kokoro: free local voices (null = none). gemini/elevenlabs: true = listed by the provider, 'try' = may work, test one line first. parakeet: local ASR covers it; otherwise whisperModel is used for recorded speech. wpm = spoken words per minute (cpm = characters per minute for unspaced scripts). Provider lists change; when in doubt test a single line.",
+  "languages": {
+    "en": { "name": "English", "native": "English", "script": "latin", "rtl": false, "font": null, "kokoro": { "female": "af_heart", "male": "am_michael", "lang": "en-us" }, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small.en", "wpm": 160 },
+    "en-gb": { "name": "English (UK)", "native": "English (UK)", "script": "latin", "rtl": false, "font": null, "kokoro": { "female": "bf_emma", "male": "bm_george", "lang": "en-gb" }, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small.en", "wpm": 160 },
+    "es": { "name": "Spanish", "native": "Español", "script": "latin", "rtl": false, "font": null, "kokoro": { "female": "ef_dora", "male": "em_alex", "lang": "es" }, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 170 },
+    "fr": { "name": "French", "native": "Français", "script": "latin", "rtl": false, "font": null, "kokoro": { "female": "ff_siwis", "male": null, "lang": "fr-fr" }, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 165 },
+    "de": { "name": "German", "native": "Deutsch", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 145 },
+    "it": { "name": "Italian", "native": "Italiano", "script": "latin", "rtl": false, "font": null, "kokoro": { "female": "if_sara", "male": "im_nicola", "lang": "it" }, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 165 },
+    "pt": { "name": "Portuguese (Brazil)", "native": "Português", "script": "latin", "rtl": false, "font": null, "kokoro": { "female": "pf_dora", "male": "pm_alex", "lang": "pt-br" }, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 165 },
+    "nl": { "name": "Dutch", "native": "Nederlands", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 155 },
+    "pl": { "name": "Polish", "native": "Polski", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 140 },
+    "ro": { "name": "Romanian", "native": "Română", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 150 },
+    "sv": { "name": "Swedish", "native": "Svenska", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": "try", "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 150 },
+    "tr": { "name": "Turkish", "native": "Türkçe", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "small", "wpm": 140 },
+    "ru": { "name": "Russian", "native": "Русский", "script": "cyrillic", "rtl": false, "font": "Montserrat", "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 140 },
+    "uk": { "name": "Ukrainian", "native": "Українська", "script": "cyrillic", "rtl": false, "font": "Montserrat", "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": true, "whisperModel": "small", "wpm": 140 },
+    "ar": { "name": "Arabic", "native": "العربية", "script": "arabic", "rtl": true, "font": "Noto Sans Arabic", "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "medium", "wpm": 130 },
+    "fa": { "name": "Persian", "native": "فارسی", "script": "arabic", "rtl": true, "font": "Vazirmatn", "kokoro": null, "gemini": "try", "elevenlabs": "try", "parakeet": false, "whisperModel": "medium", "wpm": 140 },
+    "ur": { "name": "Urdu", "native": "اردو", "script": "arabic", "rtl": true, "font": "Noto Sans Arabic", "kokoro": null, "gemini": "try", "elevenlabs": "try", "parakeet": false, "whisperModel": "medium", "wpm": 150 },
+    "he": { "name": "Hebrew", "native": "עברית", "script": "hebrew", "rtl": true, "font": "Noto Sans Hebrew", "kokoro": null, "gemini": "try", "elevenlabs": "try", "parakeet": false, "whisperModel": "medium", "wpm": 140 },
+    "hi": { "name": "Hindi", "native": "हिन्दी", "script": "devanagari", "rtl": false, "font": "Noto Sans Devanagari", "kokoro": { "female": "hf_alpha", "male": "hm_omega", "lang": "hi" }, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "medium", "wpm": 155 },
+    "mr": { "name": "Marathi", "native": "मराठी", "script": "devanagari", "rtl": false, "font": "Noto Sans Devanagari", "kokoro": null, "gemini": true, "elevenlabs": "try", "parakeet": false, "whisperModel": "medium", "wpm": 140 },
+    "bn": { "name": "Bengali", "native": "বাংলা", "script": "bengali", "rtl": false, "font": "Hind Siliguri", "kokoro": null, "gemini": true, "elevenlabs": "try", "parakeet": false, "whisperModel": "medium", "wpm": 160 },
+    "ta": { "name": "Tamil", "native": "தமிழ்", "script": "tamil", "rtl": false, "font": "Noto Sans Tamil", "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "medium", "wpm": 120 },
+    "te": { "name": "Telugu", "native": "తెలుగు", "script": "telugu", "rtl": false, "font": "Noto Sans Telugu", "kokoro": null, "gemini": true, "elevenlabs": "try", "parakeet": false, "whisperModel": "medium", "wpm": 125 },
+    "id": { "name": "Indonesian", "native": "Bahasa Indonesia", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "small", "wpm": 150 },
+    "ms": { "name": "Malay", "native": "Bahasa Melayu", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": "try", "elevenlabs": true, "parakeet": false, "whisperModel": "small", "wpm": 150 },
+    "fil": { "name": "Filipino", "native": "Filipino", "script": "latin", "rtl": false, "font": null, "kokoro": null, "gemini": "try", "elevenlabs": true, "parakeet": false, "whisperModel": "small", "wpm": 150 },
+    "vi": { "name": "Vietnamese", "native": "Tiếng Việt", "script": "latin", "rtl": false, "font": "Montserrat", "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "small", "wpm": 160 },
+    "th": { "name": "Thai", "native": "ไทย", "script": "thai", "rtl": false, "font": "Noto Sans Thai", "kokoro": null, "gemini": true, "elevenlabs": "try", "parakeet": false, "whisperModel": "medium", "cpm": 300, "spaced": false },
+    "ja": { "name": "Japanese", "native": "日本語", "script": "cjk", "rtl": false, "font": "Noto Sans JP", "kokoro": { "female": "jf_alpha", "male": "jm_kumo", "lang": "ja" }, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "medium", "cpm": 350, "spaced": false },
+    "zh": { "name": "Chinese (Mandarin)", "native": "中文", "script": "cjk", "rtl": false, "font": "Noto Sans SC", "kokoro": { "female": "zf_xiaobei", "male": "zm_yunjian", "lang": "zh" }, "gemini": "try", "elevenlabs": true, "parakeet": false, "whisperModel": "medium", "cpm": 250, "spaced": false },
+    "ko": { "name": "Korean", "native": "한국어", "script": "hangul", "rtl": false, "font": "Noto Sans KR", "kokoro": null, "gemini": true, "elevenlabs": true, "parakeet": false, "whisperModel": "medium", "wpm": 120 }
+  },
+  "geminiVoices": {
+    "female": ["Kore", "Aoede", "Leda", "Zephyr", "Autonoe", "Callirrhoe", "Despina", "Erinome", "Laomedeia", "Pulcherrima", "Sulafat", "Vindemiatrix", "Achernar", "Gacrux"],
+    "male": ["Puck", "Charon", "Fenrir", "Orus", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Algenib", "Rasalgethi", "Alnilam", "Schedar", "Achird", "Zubenelgenubi", "Sadachbia", "Sadaltager"],
+    "byTone": { "upbeat": "Puck", "firm": "Kore", "bright": "Zephyr", "warm": "Sulafat", "smooth": "Algieba", "informative": "Charon", "friendly": "Achird", "mature": "Gacrux", "excitable": "Fenrir", "breezy": "Aoede" }
+  },
+  "elevenlabsVoices": {
+    "$comment": "Default premade voices; the multilingual model speaks any supported language with them. List the account's own voices with: studio.mjs tts --provider elevenlabs --list-voices",
+    "female": { "Rachel": "21m00Tcm4TlvDq8ikWAM", "Sarah": "EXAVITQu4vr4xnSDxMaL" },
+    "male": { "Adam": "pNInz6obpgDQGcFmaJgB", "Antoni": "ErXwobaYiN019PkySvjV" }
+  }
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html
+  lang="en"
+  dir="ltr"
+  data-resolution="landscape"
+  data-composition-variables='[
+    {"id":"brandName","type":"string","label":"Brand name","default":"Brand"},
+    {"id":"logo","type":"string","label":"Logo image (assets/...)","default":""},
+    {"id":"tagline","type":"string","label":"Tagline","default":"Your tagline here","maxLength":60},
+    {"id":"bg","type":"color","label":"Background","default":"#0B0B0F"},
+    {"id":"bg2","type":"color","label":"Background glow","default":"#1A1A22"},
+    {"id":"ink","type":"color","label":"Text","default":"#FFFFFF"},
+    {"id":"muted","type":"color","label":"Muted text","default":"#B8B8C6"},
+    {"id":"accent","type":"color","label":"Accent","default":"#FFD400"},
+    {"id":"accentInk","type":"color","label":"Text on accent","default":"#0B0B0F"},
+    {"id":"fontDisplay","type":"string","label":"Display font","default":"Archivo Black"},
+    {"id":"fontBody","type":"string","label":"Body font","default":"Inter"},
+    {"id":"textCase","type":"enum","label":"Name case","default":"uppercase","options":[{"value":"uppercase","label":"UPPERCASE"},{"value":"none","label":"As typed"}]},
+    {"id":"radius","type":"number","label":"Corner radius","default":18,"min":0,"max":60,"step":1,"unit":"px"},
+    {"id":"motionSpeed","type":"number","label":"Motion speed (1 = normal)","default":1,"min":0.5,"max":2,"step":0.05}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* vs:fonts */
+      /* /vs:fonts */
+      :root { --bg: #0B0B0F; --bg2: #1A1A22; --ink: #FFFFFF; --muted: #B8B8C6; --accent: #FFD400; --accentInk: #0B0B0F;
+        --fontDisplay: Archivo Black; --fontBody: Inter; --textCase: uppercase; --radius: 18; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; /* vs:size */width: 1920px; height: 1080px;/* /vs:size */ overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; background: var(--bg);
+        font-family: var(--fontBody), sans-serif; color: var(--ink); font-synthesis: none; --cap-band: 0px; }
+      .scene { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+      #glow { position: absolute; width: 140cqmin; height: 140cqmin; left: 50%; top: 50%; margin-left: -70cqmin; margin-top: -70cqmin; border-radius: 50%;
+        background: radial-gradient(circle, var(--bg2) 0%, transparent 65%); }
+      #ring { position: absolute; width: 60cqmin; height: 60cqmin; left: 50%; top: 50%; margin-left: -30cqmin; margin-top: -30cqmin; border-radius: 50%;
+        border: 0.5cqmin solid var(--accent); opacity: 0; }
+      .line { position: absolute; top: 50%; height: 0.5cqmin; margin-top: -0.25cqmin; width: 42%; background: var(--accent); }
+      #line-l { left: 0; transform-origin: left center; }
+      #line-r { right: 0; transform-origin: right center; }
+      .frame { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqmin; text-align: center; padding: 0 10cqw; }
+      #logo { max-width: 46cqw; max-height: 32cqh; object-fit: contain; }
+      #brand { font-family: var(--fontDisplay), var(--fontBody), sans-serif; text-transform: var(--textCase); font-size: min(13cqw, 20cqh); line-height: 0.95; font-weight: 900; letter-spacing: -0.01em; }
+      #root.has-logo #brand { display: none; }
+      #root:not(.has-logo) #logo { display: none; }
+      #underline { width: 18cqmin; height: 0.9cqmin; border-radius: 1cqmin; background: var(--accent); transform-origin: center; }
+      #tagline { font-size: min(4.4cqw, 5.2cqh); font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
+      .w { display: inline-block; white-space: pre; }
+      #flash { position: absolute; inset: 0; background: var(--ink); opacity: 0; }
+      .is-empty { display: none !important; }
+      /* vs:style-extra */
+      /* /vs:style-extra */
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1920" data-height="1080" data-aspect="16:9" data-orient="landscape" data-captions="off">
+      <!-- vs:media -->
+      <!-- /vs:media -->
+
+      <!-- vs:scene reveal -->
+      <section id="s-reveal" class="scene clip" data-start="0" data-duration="5" data-track-index="0">
+        <div id="glow" data-layout-ignore></div>
+        <div id="ring" data-layout-ignore></div>
+        <div id="line-l" class="line" data-layout-ignore></div>
+        <div id="line-r" class="line" data-layout-ignore></div>
+        <div class="frame" id="reveal-frame">
+          <img id="logo" alt="" data-var-src="logo" />
+          <div id="brand" data-var-text="brandName">Brand</div>
+          <div id="underline"></div>
+          <div id="tagline" data-var-text="tagline">Your tagline here</div>
+        </div>
+        <div id="flash" data-layout-ignore></div>
+      </section>
+      <!-- /vs:scene reveal -->
+
+      <!-- vs:captions -->
+      <!-- /vs:captions -->
+
+      <!-- vs:audio -->
+      <!-- /vs:audio -->
+    </div>
+
+    <script>
+      (function () {
+        const root = document.getElementById("root");
+        const $ = (id) => document.getElementById(id);
+        const declared = JSON.parse(document.documentElement.getAttribute("data-composition-variables") || "[]");
+        const defaults = Object.fromEntries(declared.map((v) => [v.id, v.default]));
+        const hf = window.__hyperframes;
+        const V = Object.assign({}, defaults, (hf && hf.getVariables && hf.getVariables()) || {});
+        const K = Math.max(0.5, Math.min(2, Number(V.motionSpeed) || 1));
+        ["bg", "bg2", "ink", "muted", "accent", "accentInk", "textCase", "radius"].forEach((k) => { if (V[k] !== undefined && V[k] !== "") root.style.setProperty("--" + k, String(V[k])); });
+        ["fontDisplay", "fontBody"].forEach((k) => { if (V[k]) root.style.setProperty("--" + k, '"' + String(V[k]).replace(/"/g, "") + '"'); });
+        document.querySelectorAll("[data-var-text]").forEach((el) => {
+          const v = V[el.getAttribute("data-var-text")];
+          if (v !== undefined && v !== null) el.textContent = String(v);
+          if (!String(el.textContent).trim()) el.classList.add("is-empty");
+        });
+        document.querySelectorAll("img[data-var-src]").forEach((el) => {
+          const v = String(V[el.getAttribute("data-var-src")] || "").trim();
+          if (v) el.setAttribute("src", v); else el.removeAttribute("src");
+        });
+        const hasLogo = Boolean(String(V.logo || "").trim());
+        root.classList.toggle("has-logo", hasLogo);
+
+        function splitWords(el) {
+          if (!el) return [];
+          const text = el.textContent; el.textContent = "";
+          const words = [];
+          text.split(/(\s+)/).forEach((p) => {
+            if (!p) return;
+            if (/^\s+$/.test(p)) { el.appendChild(document.createTextNode(" ")); return; }
+            const s = document.createElement("span"); s.className = "w"; s.textContent = p; el.appendChild(s); words.push(s);
+          });
+          return words;
+        }
+        function fit(el, minPx) {
+          if (!el || el.classList.contains("is-empty")) return;
+          let size = parseFloat(getComputedStyle(el).fontSize); let g = 0;
+          while (g++ < 60 && size > minPx && el.scrollWidth > el.clientWidth + 1) { size *= 0.94; el.style.fontSize = size.toFixed(1) + "px"; }
+        }
+
+        function build() {
+          fit($("brand"), 40);
+          const sc = $("s-reveal");
+          const D = parseFloat(sc.dataset.duration) || 5;
+          const s = parseFloat(sc.dataset.start) || 0;
+          const hit = s + Math.min(1.4, D * 0.3) * K;
+          const tl = gsap.timeline({ paused: true });
+          tl.fromTo("#glow", { scale: 0.7, opacity: 0.45 }, { scale: 1.1, opacity: 1, duration: D, ease: "power1.out" }, s);
+          tl.fromTo(["#line-l", "#line-r"], { scaleX: 0 }, { scaleX: 1, duration: hit - s - 0.15, ease: "power3.in" }, s + 0.1);
+          tl.to(["#line-l", "#line-r"], { opacity: 0, duration: 0.12 }, hit - 0.06);
+          tl.fromTo("#flash", { opacity: 0 }, { opacity: 0.35, duration: 0.06, ease: "none" }, hit - 0.04);
+          tl.to("#flash", { opacity: 0, duration: 0.4, ease: "power2.out" }, hit + 0.02);
+          tl.fromTo("#ring", { scale: 0.3, opacity: 0.9 }, { scale: 2.2, opacity: 0, duration: 0.9, ease: "power2.out" }, hit);
+          // Frame 0 is the thumbnail: the mark is already there as a soft ghost and snaps into focus on the hit.
+          const mark = hasLogo ? "#logo" : "#brand";
+          tl.fromTo(mark, { opacity: 0.28, scale: 1.22, filter: "blur(14px)" }, { opacity: 0.36, scale: 1.12, filter: "blur(11px)", duration: Math.max(0.2, hit - s), ease: "none" }, s);
+          tl.to(mark, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.7 * K, ease: "expo.out" }, hit);
+          tl.fromTo("#underline", { scaleX: 0 }, { scaleX: 1, duration: 0.5 * K, ease: "expo.out" }, hit + 0.35);
+          const words = splitWords($("tagline"));
+          if (words.length) tl.fromTo(words, { opacity: 0, y: 18, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4 * K, ease: "expo.out", stagger: 0.08 * K }, hit + 0.55);
+          window.__timelines["main"] = tl;
+          tl.seek(0);
+        }
+        const loads = [V.fontDisplay, V.fontBody].filter(Boolean).map((f) => document.fonts.load('900 100px "' + f + '"').catch(() => null));
+        Promise.all(loads).then(() => document.fonts.ready).then(build, build);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit and CLI tests
+        run: node --test "tests/*.test.mjs"
+      - name: Shell scripts parse
+        if: runner.os != 'Windows'
+        run: bash -n install.sh && bash -n skills/video-studio/scripts/bootstrap.sh
+      - name: PowerShell scripts parse
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($f in 'install.ps1', 'skills/video-studio/scripts/bootstrap.ps1') {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs)
+            if ($errs) { $errs | Out-String | Write-Error; exit 1 }
+          }
+      - name: Installer plan (no changes)
+        if: runner.os != 'Windows'
+        run: bash install.sh --plan --no-claude --target "$RUNNER_TEMP/skills"
+      - name: Installer plan (no changes)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./install.ps1 -PlanOnly -NoClaude -Target "$env:RUNNER_TEMP\skills"

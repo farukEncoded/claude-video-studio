@@ -1,0 +1,16 @@
+{
+  "name": "video-studio",
+  "owner": { "name": "farukEncoded", "url": "https://github.com/farukEncoded" },
+  "metadata": {
+    "description": "Video Studio: an interactive skill that makes and edits ad, promo and intro videos with HyperFrames + FFmpeg."
+  },
+  "plugins": [
+    {
+      "name": "video-studio",
+      "source": "./",
+      "description": "Interactive video studio for ads, promos, intros and explainers, plus editing (cut pauses, captions, resize). 30+ languages.",
+      "category": "media",
+      "keywords": ["video", "ads", "hyperframes", "ffmpeg", "captions"]
+    }
+  ]
+}

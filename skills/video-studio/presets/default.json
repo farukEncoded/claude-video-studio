@@ -1,0 +1,31 @@
+{
+  "$comment": "Shipped defaults. A user's own defaults live in ~/.video-studio/config.json and win over these. Change them from chat: node scripts/studio.mjs config set <key> <value>.",
+  "mode": "guided",
+  "effort": "standard",
+  "type": "ad",
+  "platforms": ["reels"],
+  "length": "auto",
+  "languages": ["en"],
+  "voice": {
+    "source": "ai",
+    "provider": "auto",
+    "gender": "female",
+    "tone": "warm, confident, conversational"
+  },
+  "music": {
+    "mood": "auto",
+    "file": ""
+  },
+  "captions": true,
+  "style": "brand",
+  "brand": {
+    "name": "",
+    "website": "",
+    "logo": "",
+    "colors": [],
+    "font": "",
+    "cta": ""
+  },
+  "outputDir": "~/Videos/video-studio",
+  "fps": 30
+}

@@ -1,0 +1,27 @@
+{
+  "$comment": "Aspect ratios and per-platform delivery specs. 'safe' is the box (px on the master size) that stays clear of app UI; keep every word and the product inside it. Durations are recommendations for ads, not hard limits; platforms change their caps often.",
+  "aspects": {
+    "9:16": { "width": 1080, "height": 1920, "hfResolution": "portrait", "safe": { "top": 288, "bottom": 672, "left": 120, "right": 192 } },
+    "16:9": { "width": 1920, "height": 1080, "hfResolution": "landscape", "safe": { "top": 108, "bottom": 108, "left": 192, "right": 192 } },
+    "4:5": { "width": 1080, "height": 1350, "hfResolution": "portrait", "safe": { "top": 108, "bottom": 140, "left": 108, "right": 108 } },
+    "1:1": { "width": 1080, "height": 1080, "hfResolution": "square", "safe": { "top": 108, "bottom": 108, "left": 108, "right": 108 } }
+  },
+  "platforms": {
+    "reels": { "label": "Instagram / Facebook Reels", "aspect": "9:16", "recommended": [9, 30], "hfSafeZone": "reels" },
+    "tiktok": { "label": "TikTok", "aspect": "9:16", "recommended": [9, 34], "hfSafeZone": "tiktok" },
+    "shorts": { "label": "YouTube Shorts", "aspect": "9:16", "recommended": [15, 60], "hfSafeZone": "shorts" },
+    "stories": { "label": "Instagram / Facebook Stories", "aspect": "9:16", "recommended": [6, 15] },
+    "whatsapp": { "label": "WhatsApp Status", "aspect": "9:16", "recommended": [6, 30] },
+    "youtube": { "label": "YouTube / website (landscape)", "aspect": "16:9", "recommended": [15, 90] },
+    "website": { "label": "Website hero / landing page", "aspect": "16:9", "recommended": [10, 60] },
+    "linkedin": { "label": "LinkedIn feed", "aspect": "4:5", "recommended": [15, 30] },
+    "feed": { "label": "Instagram / Facebook feed", "aspect": "4:5", "recommended": [10, 30] },
+    "square": { "label": "Square feed (any platform)", "aspect": "1:1", "recommended": [10, 30] },
+    "x": { "label": "X (Twitter)", "aspect": "16:9", "recommended": [10, 45] }
+  },
+  "encode": {
+    "video": { "codec": "libx264", "profile": "high", "pixfmt": "yuv420p", "crf": 18, "preset": "slow" },
+    "audio": { "codec": "aac", "bitrate": "160k", "rate": 48000 },
+    "loudness": { "I": -14, "TP": -1, "LRA": 9 }
+  }
+}
