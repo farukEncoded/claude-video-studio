@@ -12,7 +12,8 @@ video toolchain (Node 22, FFmpeg, HyperFrames, Chrome headless, optional Kokoro/
 - `skills/video-studio/presets/` — JSON data the flow and scripts share (defaults, video types, platforms, styles, languages).
 - `skills/video-studio/templates/` — HyperFrames starter projects (`ad`, `intro`), aspect-agnostic, variable-driven.
 - `skills/video-studio/scripts/studio.mjs` — zero-dependency Node CLI (doctor, setup, keys, config, new, context, tts,
-  build, check, render, caption, cut-silence, export…); modules in `scripts/lib/` (`edit.mjs` = caption overlay projects).
+  music, build, check, render, caption, cut-silence, export…); modules in `scripts/lib/` (`edit.mjs` = caption overlay
+  projects, `music.mjs` = free music/sfx search + download via Openverse, licences that allow ads only).
 - `skills/video-studio/scripts/bootstrap.{ps1,sh}` — installs Node 22 + FFmpeg, then runs `studio.mjs setup`.
 - `install.{ps1,sh}` — one-line installer: copies the skill into the agent skill folders, then bootstraps.
 - `.claude-plugin/` — `marketplace.json` + `plugin.json` + `icon.png`: the repo is a one-plugin Claude Code marketplace

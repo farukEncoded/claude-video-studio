@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 2026-12-07
+
+- Free music and sound effects: `studio music search` finds tracks on Openverse (Jamendo, ccMixter, Freesound,
+  Wikimedia) whose licences allow ads and edits (CC0, public domain, CC BY; BY-SA on request; never NC/ND).
+  `studio music get` downloads the pick into the project, sets `music.file` or an `sfx` entry, and writes
+  `CREDITS.md`. The create flow now offers "Find free music for me" and a "Pick a track" question.
+- Tests accept CRLF checkouts; `.gitattributes` keeps LF.
+
 ## 0.1.0 — 2026-12-07
 
 First release.

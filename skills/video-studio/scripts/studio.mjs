@@ -6,7 +6,7 @@ import { parseArgs, UserError, runLive } from './lib/util.mjs';
 
 const SPEC = {
   booleans: ['json', 'yes', 'fresh', 'strict', 'dry-run', 'upgrade', 'here', 'stdin', 'window', 'force', 'capture', 'per-line', 'list-voices',
-    'variants', 'no-build', 'no-check', 'no-fonts', 'fast', 'duplicate', 'retranscribe', 'help'],
+    'variants', 'no-build', 'no-check', 'no-fonts', 'fast', 'duplicate', 'retranscribe', 'sfx', 'help'],
   arrays: ['with', 'only', 'platform'],
 };
 
@@ -28,6 +28,10 @@ Create
   context <url|folder|file|"notes"> ... --out <project>/context [--capture]
   tts --script SCRIPT.md --lang en [--provider auto|kokoro|gemini|elevenlabs] [--voice ID]
       [--gender female|male] [--tone "warm"] --out <project>/assets/audio/voice.wav
+  music search "<mood, genre>" [--project <dir>] [--length 20] [--sfx] [--license free|credit|sharealike]
+                                            Free music / sound effects that allow ads (Openverse)
+  music get <id> --project <dir> [--start 4] [--as sfx --at 2.5]
+                                            Download the pick, wire it into project.json, save CREDITS.md
   fonts "<Google font>" --project <dir>
   build <project>                           Apply project.json (timing, voice, captions, copy, look)
   check <project>                           HyperFrames lint + layout + contrast gate
@@ -81,6 +85,7 @@ async function main(argv) {
     case 'status': return load('project', 'cmdStatus');
     case 'context': return load('context', 'cmdContext');
     case 'tts': case 'voice': return load('tts', 'cmdTts');
+    case 'music': return load('music', 'cmdMusic');
     case 'fonts': case 'font': return load('fonts', 'cmdFonts');
     case 'probe': return load('media', 'cmdProbe');
     case 'sheet': return load('media', 'cmdSheet');

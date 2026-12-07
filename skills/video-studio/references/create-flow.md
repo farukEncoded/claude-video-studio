@@ -55,7 +55,7 @@ Then: `studio new "<title>" --brief <brief.json> --context <staging>/context --o
 | `copy` | On-screen text, see the table below. |
 | `media` | `logo`, `heroImage`, `proofImage` (paths inside the project), optional `backgroundVideo`, `videoScenes`, `videoStart`. |
 | `voice` | `{source, provider, gender, tone, file, timing, offset 0.2, tail 1.8}`. `file` + `timing` come from `tts`. |
-| `music` | `{mood, file, volume, start}`. volume default: 0.2 under a voice, 0.7 without; `start` skips into the track (s). |
+| `music` | `{mood, file, volume, start, credit}`. volume default: 0.2 under a voice, 0.7 without; `start` skips into the track (s); `credit` is set by `studio music get`. |
 | `sfx` | `[{file, at, volume}]` short sounds on visible hits; `at` is seconds or a scene id (`"cta"`), volume default 0.6. |
 | `captions` | `{enabled, wordsPerGroup 3}`. Needs voice timing. |
 | `variants` | `[{name, copy:{...}, look:{...}, media:{...}}]` for `render --variants` (A/B hooks, offers, colours). |
@@ -98,8 +98,9 @@ Intro template: `brandName`, `logo`, `tagline` (+ look). Long text shrinks to fi
 ```
 studio tts --script <p>/SCRIPT.md --lang en --out <p>/assets/audio/voice.wav --json
 ```
-Set `voice.file: "assets/audio/voice.wav"`, `voice.timing: "assets/audio/voice.timing.json"`. Music: copy the
-track to `<p>/assets/audio/`, set `music.file`. Then `studio build <p> --json` and read `warnings`:
+Set `voice.file: "assets/audio/voice.wav"`, `voice.timing: "assets/audio/voice.timing.json"`. Music: copy their
+track to `<p>/assets/audio/` and set `music.file`, or find a free one with `studio music search` + `studio music get`
+(`voice-music-captions.md`). Then `studio build <p> --json` and read `warnings`:
 placeholder copy, missing files, scenes without blocks, captions without timing. Fix all of them.
 
 ## 6. Review and render

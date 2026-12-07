@@ -9,6 +9,7 @@ Active index:
 - D-006 Captions for AI voice from script + TTS timing, ASR only for recorded speech
 - D-007 Distribution: Claude plugin marketplace + `npx skills add` + install scripts, MIT licence
 - D-008 Templates keep scenes inline in one root composition; project.json is the source of truth for scenes
+- D-009 Free music/sfx via Openverse, only licences that allow ads (CC0, PD, CC BY; BY-SA on request)
 
 ## D-001 One skill `video-studio` — active
 2026-12-07 · claude-desktop/opus-5.5 · task: T-001
@@ -76,3 +77,13 @@ language clones work without touching HTML, and one file is easy for an agent to
 Rejected: one sub-composition per scene (variables would have to be threaded through each mount).
 Cost: `hyperframes check` keeps 5–8 lint warnings (`nested_structure_needs_subcomposition`,
 `timeline_track_too_dense`, `composition_file_too_large`); they are expected and documented. Errors must stay at 0.
+
+## D-009 Free music and sound effects from Openverse — active
+2026-12-07 · claude-desktop/opus-5.5 · depends on: D-002, D-004 · task: T-002
+Decision: when the person has no track, `studio music search` queries the Openverse API (Jamendo, ccMixter,
+Wikimedia for music; Freesound for sfx) with license=cc0,pdm,by by default (`--license free|credit|sharealike`);
+the person picks from the top 3 with listen links; `studio music get <id>` downloads only that file, checks it
+is audio, wires music.file / sfx and writes CREDITS.md with the credit line.
+Why: no key, one API with clear licence data for every track; NC and ND licences cannot be used in ads/edits.
+Rejected: scraping "free mp3" or YouTube sites (rights unclear); Pixabay/Jamendo APIs (need keys); Openverse
+category=music filter (too sparse: drops Wikimedia and ccMixter).

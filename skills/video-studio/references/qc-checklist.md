@@ -19,7 +19,8 @@ Look at real frames (`studio sheet <mp4>`, `studio hf snapshot <p> --review`), n
 
 ## Sound
 - [ ] Voice clear, no clipped words at line starts/ends, natural pace (~2.5 words/s in English).
-- [ ] Music under the voice, fades in and out, ends with the video; rights confirmed by the person.
+- [ ] Music under the voice, fades in and out, ends with the video. Their own track: rights confirmed by them.
+      Downloaded track: `CREDITS.md` exists; for CC BY / BY-SA, give them the credit line for the post.
 - [ ] Exports at −14 LUFS, true peak ≤ −1 dB (`studio export` reports it).
 
 ## Files
