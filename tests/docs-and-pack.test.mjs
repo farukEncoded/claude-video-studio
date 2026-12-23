@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { zip, skillFiles, releaseNotes } from '../tools/pack.mjs';
+import { fileList, zip, skillFiles, releaseNotes } from '../tools/pack.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKILL = path.join(ROOT, 'skills/video-studio');
@@ -61,6 +61,10 @@ test('the release archive holds the skill folder and opens again', () => {
   }
   assert.equal(names.length, files.length);
   assert.ok(data.length < 30e6, 'the Claude app takes files up to 30 MB');
+});
+
+test('the list of files is complete (after adding or removing one: node tools/pack.mjs --list)', () => {
+  assert.equal(read(SKILL, 'files.txt'), fileList(SKILL)); assert.ok(fileList(SKILL).split('\n').includes('scripts/lib/net.mjs')); assert.ok(!/video-studio\/|\\|\.\./.test(fileList(SKILL)));
 });
 
 test('release notes come from the entry of that version only', () => {

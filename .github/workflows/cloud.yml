@@ -1,0 +1,39 @@
+name: cloud
+
+# A stand-in for Claude Code in the cloud: a bare Ubuntu whose only way out is a proxy that refuses what such a session
+# refuses. It takes the skill from GitHub, installs the tools and makes a video with a voice. See tests/real/cloud/run.sh.
+on:
+  push:
+    branches: [main]
+    paths: ['install.sh', 'skills/video-studio/files.txt', 'skills/video-studio/scripts/bootstrap.sh', 'skills/video-studio/scripts/lib/net.mjs', 'tests/real/cloud/**', '.github/workflows/cloud.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '29 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  session:
+    name: session (Node.js ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.12.0', '24.4.1']
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: From an empty session to a video that talks
+        run: bash tests/real/cloud/run.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" ${{ matrix.node }} "$RUNNER_TEMP/results"
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cloud-${{ matrix.node }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore

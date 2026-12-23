@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  IS_WIN, IS_MAC, SKILL_DIR, which, isFile, isDir, readJson, runCapture, runLive, studioHome, versionAtLeast, UserError,
+  IS_WIN, IS_MAC, SKILL_DIR, which, isFile, isDir, proxyEnv, readJson, runCapture, runLive, studioHome, versionAtLeast, UserError,
 } from './util.mjs';
+import { whyNot } from './net.mjs';
 import { readConfig } from './config.mjs';
 import { KEY_SPECS, getKey } from './env.mjs';
 
@@ -200,9 +201,18 @@ export function findWhisper() {
   ]);
 }
 
+const MODELS = 'https://huggingface.co';
+/** Speech recognition fetches its models from Hugging Face. Where the network does not allow that: { why, fix }, else null. */
+export async function modelsBlocked() {
+  try { await fetch(MODELS, { method: 'HEAD', signal: AbortSignal.timeout(20000) }); return null; } catch (e) {
+    const w = whyNot(MODELS, e);
+    return w.blocked ? { why: `the models for speech recognition come from huggingface.co, and ${w.why}`, fix: `${w.fix} Add *.hf.co the same way: the files themselves lie there.` } : null;
+  }
+}
+
 /** Environment for every tool we start: tool paths, keys from ~/.video-studio/.env, no surprise skill installs. */
 export function toolEnv(extra = {}) {
-  const env = { ...process.env };
+  const env = { ...(proxyEnv() || process.env) };
   const ffmpeg = findFfmpeg();
   const ffprobe = findFfprobe(ffmpeg);
   const dirs = [];

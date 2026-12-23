@@ -9,6 +9,7 @@ import {
 } from './util.mjs';
 import { readConfig } from './config.mjs';
 import { npmCommand } from './tools.mjs';
+import { noAnswer, whyNot } from './net.mjs';
 
 const DAY = 24 * 3600e3;
 
@@ -80,7 +81,8 @@ export async function latestVersion({ force = false, timeout = 2500 } = {}) {
     patchState({ update: { ...cached, latest: remote.version, notes, checkedAt: new Date().toISOString() } });
     return { version: remote.version, notes };
   } catch (e) {
-    return force ? { error: e.message } : null;
+    const w = whyNot(rawBase(info.repo), e);
+    return force ? { error: w.why, fix: w.fix } : null;
   }
 }
 
@@ -171,14 +173,32 @@ export function syncDir(src, dst) {
   return { written: want.length, removed: gone };
 }
 
+/** Claude's cloud sessions refuse archives of other people's repositories but allow single files, so the last way is one by one. */
+async function downloadFiles(info, base, out) {
+  const root = `${base}/skills/${info.name}`;
+  const list = (await fetchText(`${root}/files.txt`, 20000)).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (!list.includes('SKILL.md') || list.some((f) => !/^[\w.-]+(\/[\w.-]+)*$/.test(f) || f.split('/').includes('..'))) throw new Error('the list of its files looks wrong');
+  const queue = [...list];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let f = queue.shift(); f; f = queue.shift()) {
+      const res = await fetch(`${root}/${f}`, { signal: AbortSignal.timeout(60000), headers: { 'User-Agent': 'studio-update' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${f}`);
+      fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true });
+      fs.writeFileSync(path.join(out, f), Buffer.from(await res.arrayBuffer()));
+    }
+  }));
+  return out;
+}
+
 async function downloadRelease(info, version, tmp) {
   const base = process.env.STUDIO_UPDATE_ARCHIVE;
   const urls = base ? [base] : [
     `https://codeload.github.com/${info.repo}/tar.gz/refs/tags/v${version}`,
     `https://codeload.github.com/${info.repo}/tar.gz/refs/heads/main`,
   ];
-  let lastError = null;
+  let lastError = null; let from = urls[0];
   for (const url of urls) {
+    from = url;
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(180000), headers: { 'User-Agent': 'studio-update' }, redirect: 'follow' });
       if (!res.ok) { lastError = new Error(`HTTP ${res.status}`); continue; }
@@ -194,7 +214,11 @@ async function downloadRelease(info, version, tmp) {
       lastError = new Error(`the download has no skills/${info.name}`);
     } catch (e) { lastError = e; }
   }
-  throw new UserError(`Could not download the new version (${lastError?.message || 'unknown error'}).`, 'Check the internet connection and try again. Nothing was changed.');
+  // First the finished version (its files never change), then the newest state.
+  for (const [i, ref] of (process.env.STUDIO_UPDATE_BASE ? [rawBase(info.repo)] : [`v${version}`, 'main'].map((r) => `https://raw.githubusercontent.com/${info.repo}/${r}`)).entries()) {
+    try { return await downloadFiles(info, ref, path.join(tmp, `files-${i}`)); } catch { /* the reason of the archive says more */ }
+  }
+  throw noAnswer('Could not download the new version', from, lastError, 'Nothing was changed.');
 }
 
 /** The new version must be ours and must start before it replaces anything. */
@@ -268,7 +292,7 @@ export async function cmdUpdate(args) {
   }
 
   const latest = await latestVersion({ force: true, timeout: 8000 });
-  if (!latest || latest.error) throw new UserError(`Could not reach GitHub to look for updates${latest?.error ? ` (${latest.error})` : ''}.`, 'Check the internet connection and try again.');
+  if (!latest || latest.error) throw new UserError(`Could not reach GitHub to look for updates${latest?.error ? `: ${latest.error}` : ''}.`, latest?.fix || 'Check the internet connection and try again.');
   if (args.skip) {
     patchState({ update: { ...(readState().update || {}), skipped: latest.version } });
     return printResult({ ok: true, skipped: latest.version }, args.json, (r) => `OK, version ${r.skipped} will not be offered again.`);

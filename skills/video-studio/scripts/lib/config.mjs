@@ -1,5 +1,6 @@
 // User config (~/.video-studio/config.json): defaults (the user's own preset), named presets, tool paths.
 import path from 'node:path';
+import { inCloud, inRepository } from './net.mjs';
 import {
   studioHome, readJson, writeJson, deepMerge, getPath, setPath, unsetPath, parseValue,
   loadPreset, isPlainObject, UserError, printResult,
@@ -27,7 +28,7 @@ export function effectiveDefaults(presetName) {
     if (!p) throw new UserError(`No preset named "${presetName}".`, `List them with: studio.mjs preset list`);
     eff = deepMerge(eff, p);
   }
-  return eff;
+  return inCloud() && eff.outputDir === shipped.outputDir ? { ...eff, outputDir: inRepository('videos') } : eff;
 }
 
 const ARRAY_KEYS = new Set(['platforms', 'languages', 'brand.colors']);

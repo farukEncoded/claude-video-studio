@@ -72,21 +72,26 @@ export function readJson(file, fallback = undefined) {
   catch (e) { if (fallback !== undefined) return fallback; throw e; }
 }
 
-/** Atomic JSON write (tmp + rename) so a crash never leaves half a config. */
-/** A short pause inside a synchronous step. */
-const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-
-/** Puts a finished file (or folder) in its place. OneDrive or a virus scanner may be reading the old one: then again a little later. */
-export function putInPlace(from, to) {
-  for (let i = 1; ; i++) {
-    try { return fs.renameSync(from, to); } catch (e) {
-      if (i <= 5 && ['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) { pause(i * 130); continue; }
-      dropFolder(from);
-      throw new UserError(`${to} could not be changed (${e.code || e.message}).`, 'It may be open in another program, or the folder does not allow changes. Close that program and try again.');
+/** A step on the disk. Windows refuses it while a virus scanner, OneDrive or a program that is just ending holds the file: try again for `ms`. */
+function patiently(step, ms) {
+  const end = Date.now() + ms;
+  for (let wait = 60; ; wait = Math.min(wait * 2, 500)) {
+    try { return step(); } catch (e) {
+      if (!['EPERM', 'EACCES', 'EBUSY', 'ENOTEMPTY'].includes(e.code) || Date.now() + wait > end) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
     }
   }
 }
 
+/** Puts a finished file (or folder) in its place. */
+export function putInPlace(from, to, { patience = 8000 } = {}) {
+  try { patiently(() => fs.renameSync(from, to), patience); } catch (e) {
+    dropFolder(from);
+    throw new UserError(`${to} could not be changed (${e.code || e.message}).`, 'It may be open in another program, or the folder does not allow changes. Close that program and try again.');
+  }
+}
+
+/** Atomic JSON write (tmp + rename) so a crash never leaves half a config. */
 export function writeJson(file, data, mode) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
@@ -176,17 +181,13 @@ export function isFile(p) { try { return fs.statSync(p).isFile(); } catch { retu
 export function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
 
 /**
- * Takes a work folder (or file) away. Windows holds a folder for a moment after a program that worked in it has ended, or
- * while a virus scanner reads it; so this tries again for two seconds. What stays even then is a leftover in the temp
- * folder: no reason to lose finished work. `must`: new files go to this place, so it really has to be gone.
+ * Takes a work folder (or file) away. What stays because it is in use is a leftover in the temp folder: no reason to lose
+ * finished work. `must`: new files go to this place, so it really has to be gone.
  */
-export function dropFolder(dir, { must = false } = {}) {
-  for (let i = 1; ; i++) {
-    try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch (e) {
-      if (i > 5 && must) throw new UserError(`${dir} is still in use (${e.code || e.message}).`, 'Close the programs that show something from it and try again.');
-      if (i > 5) return false;
-      pause(i * 130);
-    }
+export function dropFolder(dir, { must = false, patience = must ? 8000 : 2000 } = {}) {
+  try { patiently(() => fs.rmSync(dir, { recursive: true, force: true }), patience); return true; } catch (e) {
+    if (must) throw new UserError(`${dir} is still in use (${e.code || e.message}).`, 'Close the programs that show something from it and try again.');
+    return false;
   }
 }
 
@@ -274,7 +275,18 @@ export const canUseProxy = (version = process.versions.node) => versionAtLeast(v
 export function proxyEnv(env = process.env, version = process.versions.node) {
   if (!proxyOf(env) || env.NODE_USE_ENV_PROXY || !canUseProxy(version)) return null;
   const none = [env.NO_PROXY || env.no_proxy, 'localhost', '127.0.0.1', '::1'].filter(Boolean).join(',');
-  return { ...env, NODE_USE_ENV_PROXY: '1', NO_PROXY: none, no_proxy: none };
+  return { ...env, NODE_USE_ENV_PROXY: '1', NODE_USE_SYSTEM_CA: env.NODE_USE_SYSTEM_CA || '1', NO_PROXY: none, no_proxy: none };      // such networks often have a certificate of their own, which the computer knows
+}
+
+/** A second Node.js on this computer: the private copy of this skill, or the newer one that Claude's cloud computers carry. */
+const otherNodes = () => [path.join(studioHome(), 'node', ...(IS_WIN ? ['node.exe'] : ['bin', 'node'])), '/opt/node24/bin/node'];
+/** How to start the same command once more ({ node, env }), or null: with a Node.js that is new enough, and with the proxy in use. */
+export function restart(env = process.env, version = process.versions.node, nodes = otherNodes()) {
+  const fits = (x) => versionAtLeast(x, '22.0.0') && (!proxyOf(env) || canUseProxy(x));
+  let node = process.execPath; let v = version;
+  if (!fits(v)) for (const p of nodes) { const other = isFile(p) ? runCapture(p, ['--version'], { timeout: 20000 }).stdout.trim().slice(1) : ''; if (other && fits(other)) { node = p; v = other; break; } }
+  const proxied = proxyEnv(env, v);
+  return node === process.execPath && !proxied ? null : { node, env: proxied || env };
 }
 
 export function versionAtLeast(version, min) {

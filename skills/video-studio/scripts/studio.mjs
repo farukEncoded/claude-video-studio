@@ -3,7 +3,7 @@
 // Run `node studio.mjs help` for commands. Every command the agent parses supports --json.
 
 import { spawnSync } from 'node:child_process';
-import { parseArgs, UserError, runLive, nearest, proxyEnv } from './lib/util.mjs';
+import { parseArgs, UserError, runLive, nearest, restart } from './lib/util.mjs';
 
 const SPEC = {
   booleans: ['json', 'yes', 'more', 'fresh', 'strict', 'dry-run', 'upgrade', 'here', 'stdin', 'window', 'force', 'capture', 'per-line', 'list-voices',
@@ -145,9 +145,9 @@ async function main(argv) {
   }
 }
 
-// Behind a company proxy the same command starts once more, with the proxy in use (`hf` may keep running, so it stays one process).
-const again = process.argv[2] === 'hf' ? null : proxyEnv();
-if (again) process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: again, windowsHide: true }).status ?? 1);
+// Behind a proxy, or when this Node.js is too old and a newer one is here, the same command starts once more (`hf` may keep running, so it stays one process where it can).
+const again = restart();
+if (again && (process.argv[2] !== 'hf' || again.node !== process.execPath)) process.exit(spawnSync(again.node, process.argv.slice(1), { stdio: 'inherit', env: again.env, windowsHide: true }).status ?? 1);
 
 main(process.argv.slice(2)).catch((e) => {
   const json = process.argv.includes('--json');

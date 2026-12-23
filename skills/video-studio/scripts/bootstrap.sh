@@ -25,9 +25,12 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-node_major() {
-  command -v node >/dev/null 2>&1 || { echo 0; return; }
-  node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0
+# Behind a proxy (companies, cloud sessions) Node.js must be 22.21 or newer: older ones cannot use one.
+NEED="22+"
+[ -z "${HTTPS_PROXY:-}${https_proxy:-}${HTTP_PROXY:-}${http_proxy:-}" ] || NEED="22.21+"
+node_fits() {
+  command -v node >/dev/null 2>&1 || return 1
+  NEED="$NEED" node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(process.env.NEED === "22+" ? (a > 21 ? 0 : 1) : a > 23 || (a === 22 && b > 20) ? 0 : 1)' 2>/dev/null
 }
 
 fetch() {
@@ -79,12 +82,14 @@ install_node_private() {
 echo "Video Studio bootstrap ($(uname -s))"
 [ -f "$STUDIO" ] || { echo "studio.mjs not found next to this script ($HERE)." >&2; exit 1; }
 
+# Claude's cloud computers carry a second, newer one.
+if ! node_fits && [ -x /opt/node24/bin/node ]; then export PATH="/opt/node24/bin:$PATH"; hash -r; fi
+
 fresh=0
-major="$(node_major)"
-if [ "$major" -lt 22 ]; then
-  found="none"; [ "$major" -gt 0 ] && found="v$major"
+if ! node_fits; then
+  found="$(node --version 2>/dev/null || echo none)"
   if [ "$PLAN" = 1 ]; then
-    echo "  Node.js 22+ is needed (found: $found); it would be installed first."
+    echo "  Node.js $NEED is needed (found: $found); it would be installed first."
     echo "  Run again without --plan to install everything."
     exit 0
   fi
@@ -92,12 +97,12 @@ if [ "$major" -lt 22 ]; then
   fresh=1
   install_node_private || true
   hash -r
-  if [ "$(node_major)" -lt 22 ] && command -v brew >/dev/null 2>&1; then
+  if ! node_fits && command -v brew >/dev/null 2>&1; then
     echo "  that did not work; trying Homebrew"
     brew install node || true
     hash -r
   fi
-  [ "$(node_major)" -ge 22 ] || { echo "Node.js 22+ could not be installed. Install it from https://nodejs.org, then run this again." >&2; exit 1; }
+  node_fits || { echo "Node.js $NEED could not be installed. Install it from https://nodejs.org, then run this again." >&2; exit 1; }
 fi
 echo "  node $(node --version)"
 if [ "$fresh" = 1 ]; then echo "  Programs that are already open do not know it yet. There, write this instead of \"node\": $(command -v node)"; fi

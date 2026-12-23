@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { printResult, say, UserError, slugify } from './util.mjs';
+import { noAnswer } from './net.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
@@ -28,10 +29,12 @@ export function parseFontCss(css) {
   return faces;
 }
 
+const get = (url, family) => fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) }).catch((e) => { throw noAnswer(`The font ${family} could not be fetched`, url, e); });
+
 async function fetchCss(family, weights) {
   const fam = encodeURIComponent(family).replace(/%20/g, '+');
   const url = `https://fonts.googleapis.com/css2?family=${fam}:wght@${weights.join(';')}&display=swap`;
-  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+  const res = await get(url, family);
   return { ok: res.ok, status: res.status, text: res.ok ? await res.text() : '' };
 }
 
@@ -44,7 +47,7 @@ export async function downloadFont(family, projectDir, { weights = [400, 700, 90
     const r = await fetchCss(family, w);
     if (r.ok && r.text.includes('@font-face')) { css = r.text; break; }
   }
-  if (!css) throw new UserError(`Google Fonts has no family named "${family}" (or no network).`, 'Check the name on https://fonts.google.com');
+  if (!css) throw new UserError(`Google Fonts has no family named "${family}".`, 'Check the name on https://fonts.google.com');
   const faces = parseFontCss(css);
   const slug = slugify(family);
   const rel = `assets/fonts/${slug}`;
@@ -56,7 +59,7 @@ export async function downloadFont(family, projectDir, { weights = [400, 700, 90
     while (queue.length) {
       const f = queue.shift();
       const name = `${slug}-${f.weight}-${f.style}-${f.subset}-${i++}.${f.format === 'truetype' ? 'ttf' : 'woff2'}`;
-      const res = await fetch(f.url, { headers: { 'User-Agent': UA } });
+      const res = await get(f.url, family);
       if (!res.ok) throw new Error(`font download failed (${res.status})`);
       fs.writeFileSync(path.join(dir, name), Buffer.from(await res.arrayBuffer()));
       f.file = `${rel}/${name}`;

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { printResult, say, UserError, writeJson, writeText, isDir, isFile, expandHome, slugify } from './util.mjs';
 import { findHyperframes, hyperframes, findFfprobe } from './tools.mjs';
 import { probe } from './media.mjs';
+import { whyNot } from './net.mjs';
 
 const KINDS = {
   video: ['.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi', '.mts', '.3gp'],
@@ -103,18 +104,14 @@ export function extractSite(html, baseUrl) {
 }
 
 async function fetchSite(url) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 25000);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; video-studio/1.0)', Accept: 'text/html,*/*' } });
-    const html = (await res.text()).slice(0, 5_000_000);
-    return { ok: res.ok, status: res.status, finalUrl: res.url, html };
-  } finally { clearTimeout(t); }
+  const res = await fetch(url, { signal: AbortSignal.timeout(25000), redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; video-studio/1.0)', Accept: 'text/html,*/*' } });
+  const html = (await res.text()).slice(0, 5_000_000);
+  return { ok: res.ok, status: res.status, finalUrl: res.url, html };
 }
 
 async function saveImage(url, dir, base) {
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; video-studio/1.0)' } });
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; video-studio/1.0)' }, signal: AbortSignal.timeout(30000) });
     if (!res.ok) return null;
     const type = res.headers.get('content-type') || '';
     const ext = /svg/.test(type) ? '.svg' : /png/.test(type) ? '.png' : /webp/.test(type) ? '.webp' : /icon/.test(type) ? '.ico' : /jpe?g/.test(type) ? '.jpg' : path.extname(new URL(url).pathname) || '.img';
@@ -143,7 +140,10 @@ export async function cmdContext(args) {
       say(`> Reading website ${url}`);
       try {
         const r = await fetchSite(url);
-        if (!r.ok) result.warnings.push(`${url}: HTTP ${r.status}`);
+        if (!r.ok) {              // an error page says nothing about the business
+          result.warnings.push(`${url} was not read: it ${[401, 403, 429, 503].includes(r.status) ? 'refuses automatic visits' : 'has no such page'} (HTTP ${r.status}). Ask the person for the texts and photos, or for screenshots of the page.`);
+          continue;
+        }
         const site = extractSite(r.html, r.finalUrl || url);
         const host = slugify(new URL(r.finalUrl || url).hostname.replace(/^www\./, ''));
         const imgDir = path.join(out, `site-${host}`);
@@ -162,7 +162,7 @@ export async function cmdContext(args) {
           if (cap.code !== 0) result.warnings.push(`capture failed for ${url}: ${(cap.stderr || cap.stdout).trim().slice(-200)}`);
         }
         result.websites.push(site);
-      } catch (e) { result.warnings.push(`${url}: ${e.message}`); }
+      } catch (e) { const w = whyNot(url, e); result.warnings.push(`${url} was not read: ${w.why}. ${w.fix}`); }
     } else if (isDir(src)) {
       say(`> Indexing folder ${src}`);
       for (const f of walk(path.resolve(src))) result.files.push(describeFile(f, budget));
@@ -174,13 +174,14 @@ export async function cmdContext(args) {
   }
   writeJson(path.join(out, 'context.json'), result);
   writeText(path.join(out, 'CONTEXT.md'), toMarkdown(result));
+  if (result.warnings.length && !result.websites.length && !result.files.length && !result.notes.length) throw new UserError(result.warnings.join('\n'));
   printResult({
     out, contextMd: path.join(out, 'CONTEXT.md'),
     websites: result.websites.map((w) => ({ url: w.url, title: w.title, logo: w.logoFile || null, colors: w.colors.slice(0, 4), images: w.savedImages.length, capture: w.capture || null })),
     files: Object.fromEntries(Object.keys(KINDS).concat('other').map((k) => [k, result.files.filter((f) => f.kind === k).length])),
     likelyLogos: result.files.filter((f) => f.likelyLogo).map((f) => f.path),
     notes: result.notes.length, warnings: result.warnings,
-  }, args.json, (x) => `Context saved: ${x.contextMd}`);
+  }, args.json, (x) => [`Context saved: ${x.contextMd}`, ...x.warnings.map((w) => `Note: ${w}`)].join('\n'));
 }
 
 function toMarkdown(r) {

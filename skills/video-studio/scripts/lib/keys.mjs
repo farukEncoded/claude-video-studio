@@ -6,6 +6,7 @@ import path from 'node:path';
 import { IS_WIN, IS_MAC, STUDIO_JS, which, printResult, say, studioHome, readJson, writeJson, UserError } from './util.mjs';
 import { KEY_SPECS, keyNameFromId, getKey, keyStatus, writeEnvValues, envFilePath } from './env.mjs';
 import { clearDoctorCache } from './doctor.mjs';
+import { whyNot } from './net.mjs';
 
 const statusFile = (name) => path.join(studioHome(), `.key-${name}.status.json`);
 
@@ -13,19 +14,20 @@ const statusFile = (name) => path.join(studioHome(), `.key-${name}.status.json`)
 export async function checkKey(name, value) {
   const v = value ?? getKey(name).value;
   if (!v) return { name, valid: false, reason: 'not set' };
+  const [url, headers] = {
+    GEMINI_API_KEY: ['https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { 'x-goog-api-key': v }],
+    ELEVENLABS_API_KEY: ['https://api.elevenlabs.io/v1/models', { 'xi-api-key': v }],
+  }[name] || [];
+  if (!url) return { name, valid: null, reason: 'no online check for this key' };
   try {
-    let res;
-    if (name === 'GEMINI_API_KEY') {
-      res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': v } });
-    } else if (name === 'ELEVENLABS_API_KEY') {
-      res = await fetch('https://api.elevenlabs.io/v1/models', { headers: { 'xi-api-key': v } });
-    } else return { name, valid: null, reason: 'no online check for this key' };
+    const res = await fetch(url, { headers });
     if (res.ok) return { name, valid: true };
     let reason = `HTTP ${res.status}`;
     try { const j = await res.json(); reason += `: ${j.error?.message || j.detail?.message || j.detail?.status || JSON.stringify(j).slice(0, 160)}`; } catch { /* no body */ }
     return { name, valid: res.status === 429 ? true : false, reason };
   } catch (e) {
-    return { name, valid: null, reason: `could not reach the provider (${e.message})` };
+    const w = whyNot(url, e);
+    return { name, valid: null, reason: `could not be checked: ${w.why}`, fix: w.fix };
   }
 }
 

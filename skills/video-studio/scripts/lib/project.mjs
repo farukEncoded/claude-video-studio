@@ -11,6 +11,7 @@ import { effectiveDefaults, readConfig } from './config.mjs';
 import { hyperframes, findHyperframes, findFfmpeg, toolEnv } from './tools.mjs';
 import { probe } from './media.mjs';
 import { downloadFont } from './fonts.mjs';
+import { passing } from './net.mjs';
 import { inkOn, isDark, readableOn, shade } from './colors.mjs';
 import { pickScenes, scenesFromWeights, scenesFromVoice, captionGroups, readingMinimums, fitMinimums } from './timing.mjs';
 import { SOUNDS, soundPlan, projectSound } from './sounds.mjs';
@@ -593,7 +594,7 @@ export async function cmdNew(args) {
 
   if (brand.font && !lang.font && !BUNDLED_FONTS.includes(brand.font) && !args.noFonts) {
     try { say(`> Downloading the ${brand.font} font...`); await downloadFont(brand.font, dir); }
-    catch (e) { warnings.push(`brand font ${brand.font} is not on Google Fonts (${e.message}); pick a similar one with: set "${dir}" font="..."`); }
+    catch (e) { warnings.push(`brand font: ${e.message} ${e.fix || ''} Or pick a similar one with: set "${dir}" font="..."`); }
   }
 
   const empty = emptyLines(html, template, brief?.copy, brand.name);
@@ -635,6 +636,7 @@ export async function cmdNew(args) {
     else warnings.push(`context folder not found: ${cdir}`);
   }
   writeJson(path.join(dir, 'project.json'), pj);
+  if (!isFile(path.join(dir, '.gitignore'))) writeText(path.join(dir, '.gitignore'), '.history/\n.hyperframes/\nstills/\n.env\n');
   writeText(path.join(dir, 'BRIEF.md'), briefMd(pj, brief?.brief || brief));
   if (pj.voice) writeText(path.join(dir, 'SCRIPT.md'), scriptSkeleton(scenes, typeId));
   const built = buildProject(dir);
@@ -734,12 +736,14 @@ function pageStamp(dir) {
   return h.digest('hex');
 }
 const stampFile = (dir) => path.join(dir, '.history', 'checked.json');
+/** A file that is there but could not be loaded for a moment (a busy computer runs out of connections). */
+const lostOne = (sum) => sum.findings?.some((f) => /error/.test(f.severity) && passing(f.message));
 export async function checkPage(dir, pj, { reuse = false } = {}) {
   const stamp = pageStamp(dir);
   if (reuse && readJson(stampFile(dir), null)?.stamp === stamp) return { parsed: true, ok: true, errors: 0, warnings: 0, findings: [], reused: true };
   let r = await hyperframes(['check', '--json'], { cwd: dir, timeout: 900000 });
   let sum = summarizeCheck(r.stdout, r.stderr);
-  if (!sum.parsed) { say('> The layout check gave no answer; trying once more...'); r = await hyperframes(['check', '--json'], { cwd: dir, timeout: 900000 }); sum = summarizeCheck(r.stdout, r.stderr); }
+  if (!sum.parsed || lostOne(sum)) { say(sum.parsed ? '> A file did not load for a moment; looking once more...' : '> The layout check gave no answer; trying once more...'); r = await hyperframes(['check', '--json'], { cwd: dir, timeout: 900000 }); sum = summarizeCheck(r.stdout, r.stderr); }
   const starts = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<section id="s-[\w-]+"[^>]*data-start="([\d.]+)"/g)].map((m) => Number(m[1]));
   const s = relevantFindings(sum, pj, starts);
   if (s.parsed && !s.errors) { fs.mkdirSync(path.join(dir, '.history'), { recursive: true }); writeJson(stampFile(dir), { stamp, at: new Date().toISOString() }); }

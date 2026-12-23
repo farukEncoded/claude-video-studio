@@ -1,0 +1,25 @@
+# What a session of Claude Code in the cloud reaches without any setting (network access "Limited" with package managers),
+# as far as these skills could need it. From https://code.claude.com/docs/en/cloud-environments, "Default allowed domains",
+# read on 2026-12-24. Left out on purpose: codeload.github.com, because the same page says that archives of a repository
+# that is not attached to the session are refused, even of a public one.
+github.com
+www.github.com
+api.github.com
+raw.githubusercontent.com
+objects.githubusercontent.com
+release-assets.githubusercontent.com
+registry.npmjs.org
+npmjs.org
+www.npmjs.com
+registry.yarnpkg.com
+nodejs.org
+www.nodejs.org
+pypi.org
+files.pythonhosted.org
+pythonhosted.org
+ubuntu.com
+*.ubuntu.com
+storage.googleapis.com
+fonts.googleapis.com
+fonts.gstatic.com
+*.googleapis.com

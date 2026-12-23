@@ -9,10 +9,11 @@ import {
 import { readConfig, writeConfig } from './config.mjs';
 import {
   findFfmpeg, findFfprobe, findHyperframes, npmCommand, findPython, venvPython, pythonInfo, findWhisper,
-  findUnder, toolEnv, hyperframes,
+  findUnder, toolEnv, hyperframes, modelsBlocked,
 } from './tools.mjs';
 import { runDoctor, clearDoctorCache, hyperframesSkillsInstalled } from './doctor.mjs';
 import { skillInfo } from './update.mjs';
+import { noAnswer } from './net.mjs';
 
 const PROFILES = {
   core: ['ffmpeg', 'hyperframes', 'chrome'],
@@ -35,10 +36,12 @@ function linuxPkgManager() {
   return null;
 }
 
+const ask = (what, url, opts = {}) => fetch(url, { ...opts, headers: { 'User-Agent': 'video-studio-setup', ...opts.headers } }).catch((e) => { throw noAnswer(`${what} could not be downloaded`, url, e); });
+
 async function download(url, dest, label) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   say(`  downloading ${label || url}`);
-  const res = await fetch(url, { headers: { 'User-Agent': 'video-studio-setup' }, redirect: 'follow' });
+  const res = await ask(label || 'A file', url);
   if (!res.ok) throw new Error(`download failed (${res.status}) ${url}`);
   const total = Number(res.headers.get('content-length')) || 0;
   const file = fs.createWriteStream(dest);
@@ -63,9 +66,9 @@ async function macFfmpeg() {
   const base = `https://ffmpeg.martin-riedl.de/redirect/latest/macos/${process.arch === 'arm64' ? 'arm64' : 'amd64'}/release`;
   const dest = path.join(studioHome(), 'ffmpeg');
   for (const tool of ['ffmpeg', 'ffprobe']) {
-    const first = await fetch(`${base}/${tool}.zip`, { redirect: 'manual', headers: { 'User-Agent': 'video-studio-setup' } });
+    const first = await ask('FFmpeg', `${base}/${tool}.zip`, { redirect: 'manual' });
     const url = new URL(first.headers.get('location') || '', `${base}/${tool}.zip`).href;
-    const sum = await fetch(`${url}.sha256`, { headers: { 'User-Agent': 'video-studio-setup' } });
+    const sum = await ask('FFmpeg', `${url}.sha256`);
     const want = sum.ok ? (await sum.text()).trim().split(/\s+/)[0].toLowerCase() : '';
     const zip = path.join(os.tmpdir(), `video-studio-${tool}.zip`);
     await download(url, zip, `FFmpeg (${tool}, signed build from ffmpeg.martin-riedl.de)`);
@@ -196,7 +199,7 @@ async function stepVoice(ctx) {
 
 async function whisperWindows() {
   const api = 'https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest';
-  const res = await fetch(api, { headers: { 'User-Agent': 'video-studio-setup', Accept: 'application/vnd.github+json' } });
+  const res = await ask('whisper.cpp', api, { headers: { Accept: 'application/vnd.github+json' } });
   if (!res.ok) throw new Error(`GitHub API ${res.status}`);
   const rel = await res.json();
   const asset = (rel.assets || []).find((a) => /^whisper-bin-x64\.zip$/i.test(a.name)) || (rel.assets || []).find((a) => /whisper-bin-x64.*\.zip$/i.test(a.name));
@@ -225,6 +228,8 @@ async function stepCaptions(ctx) {
     else {
       say('> Installing Parakeet (local captions for 25 European languages)...');
       const r = await hyperframes(['models', 'install', 'parakeet'], { live: true });
+      const far = r.code === 0 ? null : await modelsBlocked();
+      if (far) return { status: 'failed', detail: far.why, fix: far.fix };
       results.push(r.code === 0 ? 'parakeet: installed' : 'parakeet: not available on this system (whisper will be used)');
     }
   }
@@ -271,7 +276,7 @@ export async function cmdSetup(args) {
   const results = [];
   for (const s of steps) {
     try { results.push({ step: s, ...(await STEPS[s](ctx)) }); }
-    catch (e) { results.push({ step: s, status: 'failed', detail: e.message }); }
+    catch (e) { results.push({ step: s, status: 'failed', detail: e.message, ...(e.fix ? { fix: e.fix } : {}) }); }
   }
   clearDoctorCache();
   const doctor = ctx.dry ? null : await runDoctor();

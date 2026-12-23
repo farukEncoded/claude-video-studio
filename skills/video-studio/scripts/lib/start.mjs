@@ -6,6 +6,7 @@ import { readJson, printResult, loadPreset, expandHome, isDir, isFile } from './
 import { effectiveDefaults, readConfig } from './config.mjs';
 import { doctorReport } from './doctor.mjs';
 import { skillInfo, updateOffer, readState, patchState } from './update.mjs';
+import { inCloud } from './net.mjs';
 
 /** Languages the free voice cannot speak and Gemini can. */
 const moreVoices = () => Object.values(loadPreset('languages').languages).filter((l) => !l.kokoro && l.gemini).length;
@@ -84,6 +85,7 @@ export async function cmdStart(args) {
       captions: eff.captions, voice: eff.voice, music: eff.music, brand: eff.brand, outputDir: eff.outputDir,
     },
     update, recent, ideas: ideas.map(slim),
+    ...(inCloud() ? { cloud: 'This session runs on a computer that is taken away afterwards. New projects go into the repository; what should last must be committed and pushed. Read references/setup-and-keys.md, "In the cloud".' } : {}),
   };
   printResult(result, args.json, (r) => {
     const l = [];
@@ -91,6 +93,7 @@ export async function cmdStart(args) {
     l.push(r.firstRun ? `Welcome to Video Studio ${r.version}.` : `Video Studio ${r.version}`);
     if (r.ready) l.push('Works on this computer now:', ...r.canDo.map((c) => `  - ${c}`));
     else l.push('Not ready yet. Missing:', ...r.missing.map((m) => `  - ${m.what}`), 'Next: studio.mjs setup');
+    if (r.cloud) l.push(r.cloud);
     if (r.couldAdd.length) l.push('Could add:', ...r.couldAdd.map((a) => `  - ${a.what} (${a.cost}): ${a.why}`));
     if (r.recent.length) l.push('Recent projects:', ...r.recent.map((p) => `  - ${p.title}: ${p.dir}`));
     l.push('Try:', ...r.ideas.map((i) => `  "${i.prompt}"`));

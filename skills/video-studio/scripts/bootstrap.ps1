@@ -23,12 +23,20 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $studio = Join-Path $here 'studio.mjs'
 $vsHome = if ($env:VIDEO_STUDIO_HOME) { $env:VIDEO_STUDIO_HOME } else { Join-Path $env:USERPROFILE '.video-studio' }
 
-function Get-NodeMajor {
+# Behind a proxy (HTTPS_PROXY) Node.js must be 22.21 or newer: older ones cannot use one.
+$need = if ($env:HTTPS_PROXY -or $env:HTTP_PROXY) { '22.21+' } else { '22+' }
+function Get-NodeVersion {
   $cmd = Get-Command node -ErrorAction SilentlyContinue
-  if (-not $cmd) { return 0 }
-  try { $v = & $cmd.Source --version } catch { return 0 }
-  if ("$v" -match '^v(\d+)\.') { return [int]$Matches[1] }
-  return 0
+  if (-not $cmd) { return 'none' }
+  try { $v = & $cmd.Source --version } catch { return 'none' }
+  if ("$v" -match '^v\d+\.\d+\.') { return "$v" }
+  return 'none'
+}
+function Test-Node {
+  if ((Get-NodeVersion) -notmatch '^v(\d+)\.(\d+)\.') { return $false }
+  $a = [int]$Matches[1]; $b = [int]$Matches[2]
+  if ($need -eq '22+') { return $a -ge 22 }
+  return ($a -ge 24) -or ($a -eq 22 -and $b -ge 21)
 }
 
 function Update-SessionPath {
@@ -75,25 +83,24 @@ Write-Host 'Video Studio bootstrap (Windows)'
 if (-not (Test-Path $studio)) { throw "studio.mjs not found next to this script ($here)." }
 
 $fresh = $false
-$major = Get-NodeMajor
-if ($major -lt 22) {
-  $found = if ($major) { "v$major" } else { 'none' }
+if (-not (Test-Node)) {
+  $found = Get-NodeVersion
   if ($PlanOnly) {
-    Write-Host "  Node.js 22+ is needed (found: $found); it would be installed first."
+    Write-Host "  Node.js $need is needed (found: $found); it would be installed first."
     Write-Host '  Run again without -PlanOnly to install everything.'
     exit 0
   }
   Write-Host "> Installing Node.js (found: $found)"
   $fresh = $true
   try { Install-NodePrivate } catch { Write-Host "  $($_.Exception.Message)" }
-  $ok = (Get-NodeMajor) -ge 22
+  $ok = Test-Node
   if (-not $ok -and (Get-Command winget -ErrorAction SilentlyContinue)) {
     Write-Host '  that did not work; trying winget (Windows may ask for permission)'
     & winget install --id OpenJS.NodeJS.LTS -e --source winget --silent --accept-source-agreements --accept-package-agreements --disable-interactivity | Out-Host
     Update-SessionPath
-    $ok = (Get-NodeMajor) -ge 22
+    $ok = Test-Node
   }
-  if (-not $ok) { throw 'Node.js 22+ could not be installed. Install it from https://nodejs.org, then run this again.' }
+  if (-not $ok) { throw "Node.js $need could not be installed. Install it from https://nodejs.org, then run this again." }
 }
 Write-Host ("  node " + (& node --version))
 if ($fresh) { Write-Host ('  Programs that are already open do not know it yet. There, write this instead of "node": ' + @(Get-Command node)[0].Source) }

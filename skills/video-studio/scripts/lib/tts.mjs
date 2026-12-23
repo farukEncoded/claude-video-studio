@@ -10,6 +10,7 @@ import {
 import { requireFfmpeg, hyperframes, findPython, toolEnv, findHyperframes } from './tools.mjs';
 import { getKey } from './env.mjs';
 import { probe, wavFromPcm16 } from './media.mjs';
+import { noAnswer } from './net.mjs';
 import { parseScript, wordTimes, parseSilences, alignLinesToSilences } from './timing.mjs';
 
 const LINE_GAP = 0.28;
@@ -117,6 +118,9 @@ function speakTogether(python, job, work, env, done) {
   });
 }
 
+/** fetch, with a reason people understand when nothing answers. */
+const ask = (who, url, opts) => fetch(url, opts).catch((e) => { throw noAnswer(`${who} could not be reached`, url, e); });
+
 async function geminiModels(key) {
   const cache = path.join(studioHome(), 'gemini-tts-models.json');
   const c = readJson(cache, null);
@@ -124,7 +128,7 @@ async function geminiModels(key) {
   const models = [];
   let pageToken = '';
   for (let page = 0; page < 5; page++) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200${pageToken ? `&pageToken=${pageToken}` : ''}`, { headers: { 'x-goog-api-key': key } });
+    const res = await ask('Gemini', `https://generativelanguage.googleapis.com/v1beta/models?pageSize=200${pageToken ? `&pageToken=${pageToken}` : ''}`, { headers: { 'x-goog-api-key': key } });
     if (!res.ok) break;
     const j = await res.json();
     for (const m of j.models || []) {
@@ -152,7 +156,7 @@ async function geminiSpeak(text, opts, key) {
   let lastErr = '';
   for (const model of candidates) {
     for (let attempt = 0; attempt < 5; attempt++) {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const res = await ask('Gemini', `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       if (res.ok) {
@@ -184,7 +188,7 @@ async function elevenSpeak(text, opts, key) {
   const model = opts.model || (opts.elevenModel) || 'eleven_multilingual_v2';
   const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(opts.voice)}/with-timestamps?output_format=mp3_44100_128`;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(url, {
+    const res = await ask('ElevenLabs', url, {
       method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, model_id: model, voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.25, use_speaker_boost: true } }),
     });
@@ -334,7 +338,7 @@ async function listVoices(args) {
   if (provider === 'elevenlabs') {
     const key = getKey('ELEVENLABS_API_KEY').value;
     if (!key) throw new UserError('No ElevenLabs key.', 'studio.mjs keys set elevenlabs');
-    const res = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': key } });
+    const res = await ask('ElevenLabs', 'https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': key } });
     if (!res.ok) throw new UserError(`ElevenLabs: HTTP ${res.status}`);
     const j = await res.json();
     return printResult({ provider, voices: (j.voices || []).map((v) => ({ id: v.voice_id, name: v.name, labels: v.labels })) }, args.json);

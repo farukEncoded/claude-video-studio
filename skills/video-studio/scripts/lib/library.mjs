@@ -6,6 +6,7 @@ import https from 'node:https';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { UserError, readJson, writeJson, writeText, isFile, round, studioHome } from './util.mjs';
+import { noAnswer } from './net.mjs';
 
 const UA = 'video-studio (+https://github.com/farukEncoded/claude-video-studio)';
 const OPENVERSE = 'https://api.openverse.org/v1/';
@@ -93,6 +94,8 @@ function patientGet(url, { headers = {}, timeout = 180000, maxBytes = 80 * 1024 
 }
 const slowStart = (e) => /CONNECT_TIMEOUT/.test(e?.cause?.code || '');
 
+const ADDRESSES = 'All addresses that music, sounds and photos come from: references/setup-and-keys.md, "In the cloud".';
+
 async function requestJson(url, { cache, tries, timeout }) {
   const file = cacheFile(url);
   const host = new URL(url).host;
@@ -103,7 +106,7 @@ async function requestJson(url, { cache, tries, timeout }) {
       const r = await patientGet(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, timeout });
       return new Response(r.buffer, { status: r.status, headers: { 'content-type': r.type } });
     }); }
-    catch (e) { throw Object.assign(new UserError(`Could not reach the free library at ${host} (${e.cause?.code || e.name}).`, 'Check the internet connection, or send your own file.'), { busy: true }); }
+    catch (e) { throw Object.assign(noAnswer('Could not reach the free library', url, e, 'Or send your own file.', ADDRESSES), { busy: true }); }
     if (res.status === 429) throw Object.assign(new UserError(`The free library at ${host} has reached its limit for now.`, 'Try again tomorrow, or send your own file.'), { limit: true });
     if (res.status === 404) throw new UserError('That item was not found in the library.', 'Search again and use an id from the results.');
     if (res.ok) data = await res.json().catch(() => null);
@@ -128,7 +131,7 @@ export async function fetchFile(url, { maxBytes = 60 * 1024 * 1024, what = 'file
       const r = await patientGet(url, { headers: { 'User-Agent': UA }, maxBytes });
       return new Response(r.buffer, { status: r.status, headers: { 'content-type': r.type } });
     });
-  } catch (e) { throw new UserError(`Download failed (${e.cause?.code || e.message}).`, 'Try again, or pick another one.'); }
+  } catch (e) { throw noAnswer('Download failed', url, e, 'Or pick another one.', ADDRESSES); }
   if (!res.ok) throw new UserError(`Download failed (${res.status}).`, 'The file may have moved: pick another one.');
   const type = res.headers.get('content-type') || '';
   if (/text\/html|application\/json/i.test(type)) throw new UserError(`The link gave a web page, not a ${what}.`, 'Pick another one, or download it from its page and send me the file.');

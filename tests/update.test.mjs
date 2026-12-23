@@ -45,6 +45,11 @@ test.before(async () => {
     if (req.url === '/skills/video-studio/version.json') return res.end(JSON.stringify({ name: 'video-studio', version: '9.1.0' }));
     if (req.url === '/CHANGELOG.md') return res.end(NEWS);
     if (/^\/(good|wrong)\.tar\.gz$/.test(req.url)) return res.end(fs.readFileSync(path.join(TMP, req.url.slice(1))));
+    if (req.url === '/refused.tar.gz') { res.statusCode = 403; return res.end('GitHub access to this repository is not enabled for this session'); }
+    // Single files, as raw.githubusercontent.com gives them. /half has a list with a file that is not there, /odd one that points outside.
+    const [, kind, file] = req.url.match(/^\/(files|half|odd)\/(.+)$/) || []; const at = kind && path.join(release, file);
+    if (kind && file === 'skills/video-studio/files.txt') return res.end(`${fs.readdirSync(path.dirname(at), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.relative(path.dirname(at), path.join(e.parentPath, e.name)).replace(/\\/g, '/')).join('\n')}\n${{ files: '', half: 'gone.md\n', odd: '../../outside.txt\n' }[kind]}`);
+    if (kind && fs.existsSync(at)) return res.end(fs.readFileSync(at));
     res.statusCode = 404; res.end('no');
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -183,6 +188,20 @@ test('a download that is not this skill never replaces anything', async () => {
   assert.ok(fs.existsSync(path.join(dir, 'old-file.md')));
   const gone = await studio(dir, home, ['update', '--yes'], { STUDIO_UPDATE_ARCHIVE: `${base}/missing.tar.gz` });
   assert.match(gone.data.error, /Could not download/);
+});
+
+test('where archives are refused (Claude in the cloud), the files come one by one', async () => {
+  const one = (kind) => ({ STUDIO_UPDATE_BASE: `${base}/${kind}`, STUDIO_UPDATE_ARCHIVE: `${base}/refused.tar.gz` });
+  const { dir, home } = installed('single');
+  for (const kind of ['half', 'odd']) {
+    const bad = await studio(dir, home, ['update', '--yes'], one(kind));
+    assert.match(bad.data?.error || '', /Could not download the new version: HTTP 403/, bad.out + bad.err);
+    assert.ok(fs.existsSync(path.join(dir, 'old-file.md')) && !fs.existsSync(path.join(dir, 'new-file.md')), `${kind}: nothing was changed`);
+  }
+  const r = await studio(dir, home, ['update', '--yes'], one('files'));
+  assert.deepEqual([r.data?.changed, r.data?.version], [true, '9.1.0'], r.out + r.err);
+  assert.ok(fs.existsSync(path.join(dir, 'new-file.md')) && !fs.existsSync(path.join(dir, 'old-file.md')));
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'scripts', 'lib', 'net.mjs')), fs.readFileSync(path.join(SKILL, 'scripts', 'lib', 'net.mjs')));
 });
 
 test('start offers an update once a day, and respects skip, later and off', async () => {

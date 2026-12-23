@@ -8,6 +8,34 @@
 #          --target <skills folder> (repeatable, for other agents)  --no-claude  --ref <branch|tag>
 set -euo pipefail
 
+fetch() { if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -q "$1" -O "$2"; fi; }
+
+# Claude's cloud sessions refuse archives of other people's repositories but allow single files; files.txt names them.
+one_by_one() {
+  local repo="$1" ref="$2" out="$3" raw="https://raw.githubusercontent.com/$1" version="" file
+  echo "  the archive is not available here, so the files come one by one"
+  mkdir -p "$out"
+  if [ "$ref" = main ] && fetch "$raw/main/skills/video-studio/version.json" "$out.version" 2>/dev/null; then      # the finished version, so that all files belong together
+    version="$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "$out.version" | head -n1)"
+    if [ -n "$version" ] && fetch "$raw/v$version/skills/video-studio/files.txt" "$out.list" 2>/dev/null; then ref="v$version"; fi
+  fi
+  raw="$raw/$ref/skills/video-studio"
+  fetch "$raw/files.txt" "$out.list" || { echo "GitHub did not give the files either. Check the internet connection and the network settings (raw.githubusercontent.com)." >&2; return 1; }
+  if command -v curl >/dev/null 2>&1; then                # all through one connection
+    while IFS= read -r file; do
+      case "$file" in ''|/*|*..*) ;; *) printf 'url = "%s/%s"\noutput = "%s/%s"\n' "$raw" "$file" "$out" "$file" ;; esac
+    done < "$out.list" > "$out.curl"
+    curl -fsSL --create-dirs -K "$out.curl" || true
+  else
+    while IFS= read -r file; do
+      case "$file" in ''|/*|*..*) ;; *) mkdir -p "$out/$(dirname "$file")"; fetch "$raw/$file" "$out/$file" || true ;; esac
+    done < "$out.list"
+  fi
+  while IFS= read -r file; do
+    [ -z "$file" ] || [ -s "$out/$file" ] || { echo "$file did not arrive. Please run this again." >&2; return 1; }
+  done < "$out.list"
+}
+
 main() {
   local repo="${VIDEO_STUDIO_REPO:-farukEncoded/claude-video-studio}" ref=main
   local full=0 plan=0 skill_only=0 with="" no_claude=0
@@ -52,12 +80,14 @@ main() {
     trap "rm -rf '$tmp'" EXIT
     local url="https://github.com/$repo/archive/$ref.tar.gz"
     echo "> Downloading $repo ($ref)"
-    if command -v curl >/dev/null 2>&1; then curl -fsSL "$url" | tar -xz -C "$tmp"
-    elif command -v wget >/dev/null 2>&1; then wget -qO- "$url" | tar -xz -C "$tmp"
-    else echo "Need curl or wget to download $url" >&2; return 1; fi
-    local root
-    root="$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -n1)"
-    src="$root/skills/video-studio"
+    command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || { echo "Need curl or wget to download $url" >&2; return 1; }
+    mkdir "$tmp/all"
+    if fetch "$url" "$tmp/all.tar.gz" 2>/dev/null && tar -xzf "$tmp/all.tar.gz" -C "$tmp/all"; then
+      src="$(find "$tmp/all" -mindepth 1 -maxdepth 1 -type d | head -n1)/skills/video-studio"
+    else
+      src="$tmp/files"
+      one_by_one "$repo" "$ref" "$src" || return 1
+    fi
     [ -f "$src/SKILL.md" ] || { echo "The download did not contain skills/video-studio." >&2; return 1; }
   fi
 

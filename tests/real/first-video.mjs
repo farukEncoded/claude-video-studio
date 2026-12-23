@@ -1,12 +1,13 @@
 // Uses an installed skill like a person would: start, new video, look, review, render, change, export.
-//   node tests/real/first-video.mjs <skill folder> <work folder> [--voice]
+//   node tests/real/first-video.mjs <skill folder> <work folder> [--voice | --speak]
+// --voice: with the free voice, which speech recognition must understand; --speak: only the voice.
 // Needs the video tools (install.sh / install.ps1), so it is not part of the unit tests.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const [skill, work] = process.argv.slice(2, 4).map((p) => path.resolve(p));
-const withVoice = process.argv.includes('--voice');
+const withEars = process.argv.includes('--voice'); const withVoice = withEars || process.argv.includes('--speak');
 const report = path.join(work, 'report');
 fs.mkdirSync(report, { recursive: true });
 let failed = 0;
@@ -71,7 +72,7 @@ expect('finished files do not', out.every((f) => f && fs.existsSync(f) && !told(
 fs.writeFileSync(subs, '1\n00:00:00,300 --> 00:00:02,300\n<i>Warm bread every morning,</i>\nbaked in Mill Street\n\n2\n00:00:02,400 --> 00:00:04,600\n{\\an8}Geschwindigkeitsbegrenzung aufgehoben\n');
 const captions = studio('caption', phone, '--transcript', subs, '--out', work); const seen = captions.dir ? studio('review', captions.dir) : {}; keep(seen.sheet, 'captions.png');
 expect('captions from a subtitle file', captions.captions >= 4 && seen.errors === 0, JSON.stringify([captions.captions, seen.errors, seen.layout?.findings || seen]).slice(0, 1500));
-if (withVoice && mp4) {
+if (withEars && mp4) {
   const heard = studio('transcript', String(mp4), '--lang', 'en');
   expect('it hears its own words', /bread/i.test(JSON.stringify(heard.lines)), JSON.stringify(heard.lines));
 }
