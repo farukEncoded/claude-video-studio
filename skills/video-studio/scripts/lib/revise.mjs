@@ -12,7 +12,7 @@ import { readState, patchState } from './update.mjs';
 import { effectiveDefaults } from './config.mjs';
 import { hyperframes } from './tools.mjs';
 import { downloadFont } from './fonts.mjs';
-import { BUNDLED_FONTS, buildAny, checkPage, formatFindings, resolveLook, sceneOfCopy } from './project.mjs';
+import { BUNDLED_FONTS, buildAny, checkPage, focusOf, formatFindings, resolveLook, sceneOfCopy } from './project.mjs';
 
 const LAYOUTS = ['poster', 'editorial', 'luxe', 'sticker', 'console', 'panel'];
 const LOOK_KEYS = ['layout', 'bg', 'bg2', 'ink', 'muted', 'accent', 'accentInk', 'fontDisplay', 'fontBody', 'textCase', 'radius', 'motionSpeed'];
@@ -54,7 +54,7 @@ export function applyChange(pj, key, raw, { copy = [], brand = {} } = {}) {
   const value = parseValue(raw);
   const put = (p, v) => { const from = getPath(pj, p); setPath(pj, p, v); return { key: p, from: from ?? null, to: v }; };
   const sceneSet = key.match(/^scenes?\.([\w-]+)$/);
-  const photoSet = key.match(/^photos?\.?(\d+)(?:\.(text|seconds|file))?$/);
+  const photoSet = key.match(/^photos?\.?(\d+)(?:\.(text|seconds|file|focus|fit))?$/);
 
   if (key === 'style') {
     const styles = loadPreset('styles').styles;
@@ -116,12 +116,14 @@ export function applyChange(pj, key, raw, { copy = [], brand = {} } = {}) {
     if (!pj.photos[i]) throw new UserError(`There is no photo ${photoSet[1]} (this video has ${pj.photos.length}).`);
     const part = photoSet[2] || 'text';
     const from = pj.photos[i][part] ?? null;
-    pj.photos[i][part] = part === 'seconds' ? Number(value) : String(value);
+    if (part === 'fit' && !['cover', 'whole', 'auto'].includes(String(value))) throw new UserError(`"${value}" is not a way to fit a photo.`, 'cover fills the picture, whole shows all of the photo, auto decides by its shape.');
+    pj.photos[i][part] = part === 'seconds' ? Number(value) : part === 'focus' ? focusOf(value) : String(value);
     return { key: `photo${i + 1}.${part}`, from, to: pj.photos[i][part], scene: `photo${i + 1}` };
   }
   if (key === 'layout' && !LAYOUTS.includes(value)) throw new UserError(`Unknown layout "${value}".`, `Layouts: ${LAYOUTS.join(', ')}`);
   if (LOOK_KEYS.includes(key)) return put(`look.${key}`, value);
-  if (key in MEDIA_KEYS) return put(`media.${key}`, String(value));
+  if (key === 'heroFocus' || key === 'proofFocus') return put(`media.${key}`, focusOf(raw));
+  if (key in MEDIA_KEYS) { const f = key.replace('Image', 'Focus'); if (f !== key && pj.media?.[f]) pj.media[f] = ''; return put(`media.${key}`, String(value)); }   // a new picture starts in the middle again
   if (copy.includes(key)) {
     // Words for a scene the video does not have yet bring that scene in.
     const scene = pj.template === 'ad' ? sceneOfCopy(key) : null;
@@ -131,7 +133,7 @@ export function applyChange(pj, key, raw, { copy = [], brand = {} } = {}) {
   }
   if (key.includes('.') && TOP_KEYS.includes(key.split('.')[0])) return put(key, value);
   if (TOP_KEYS.includes(key) && typeof pj[key] !== 'object') return put(key, value);
-  const known = [...copy, ...LOOK_KEYS, ...Object.keys(MEDIA_KEYS), 'style', 'font', 'pace', 'length', 'captions', 'music', 'voice', 'scene.<id>'];
+  const known = [...copy, ...LOOK_KEYS, ...Object.keys(MEDIA_KEYS), 'heroFocus', 'proofFocus', 'style', 'font', 'pace', 'length', 'captions', 'music', 'voice', 'scene.<id>'];
   const near = nearest(key, known);
   throw new UserError(`"${key}" is not something this project can change.`, near.length ? `Did you mean: ${near.join(', ')}?` : `Try one of: ${known.slice(0, 24).join(', ')}`);
 }

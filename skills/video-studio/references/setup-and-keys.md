@@ -77,5 +77,5 @@ chat, don't repeat it; suggest replacing it, and use the window.
 | Music or photo search says the limit is reached | Openverse's daily limit without an account; the built-in music list still works |
 | Windows: "the folder is in use" | a check helper waits up to 5 minutes for the next check; it ends by itself |
 | Linux: FFmpeg asks for a password | a private copy is used instead, or `sudo apt install ffmpeg` |
-| Company proxy | set `HTTPS_PROXY` before `setup` |
+| Company proxy, cloud session | `HTTPS_PROXY` is used by itself with Node.js 22.21 or newer (24 too); older ones cannot |
 | Something in the skill itself is broken | `studio update --fresh --yes`, then `studio start --fresh` |

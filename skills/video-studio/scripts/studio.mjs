@@ -2,7 +2,8 @@
 // Video Studio CLI: the helper the video-studio skill drives. Zero dependencies, Node 22+.
 // Run `node studio.mjs help` for commands. Every command the agent parses supports --json.
 
-import { parseArgs, UserError, runLive, nearest } from './lib/util.mjs';
+import { spawnSync } from 'node:child_process';
+import { parseArgs, UserError, runLive, nearest, proxyEnv } from './lib/util.mjs';
 
 const SPEC = {
   booleans: ['json', 'yes', 'more', 'fresh', 'strict', 'dry-run', 'upgrade', 'here', 'stdin', 'window', 'force', 'capture', 'per-line', 'list-voices',
@@ -57,7 +58,7 @@ Create
 
 Change (no full render needed)
   set <project> key=value ... [--still]     Change words, colours, style, timing; --still shows the changed frame
-                                            e.g. hookLine1="Fresh at 7" accent=#E4572E style=luxury scene.hook=3
+                                            e.g. hookLine1="Fresh at 7" accent=#E4572E style=luxury scene.hook=3 heroFocus=top
   undo <project> [--list]                   Take back the last change
   still <project> [--at hook,cta | 3.2]     Pictures of exact moments
   looks <project> [--styles bold,luxury]    The same frames in 3 looks on one sheet
@@ -143,6 +144,10 @@ async function main(argv) {
     }
   }
 }
+
+// Behind a company proxy the same command starts once more, with the proxy in use (`hf` may keep running, so it stays one process).
+const again = process.argv[2] === 'hf' ? null : proxyEnv();
+if (again) process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: again, windowsHide: true }).status ?? 1);
 
 main(process.argv.slice(2)).catch((e) => {
   const json = process.argv.includes('--json');

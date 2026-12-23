@@ -112,4 +112,12 @@ function Install-VideoStudio {
   }
 }
 
-Install-VideoStudio
+try { Install-VideoStudio }
+catch {
+  Write-Host ''
+  Write-Host "Stopped: $($_.Exception.Message)" -ForegroundColor Red
+  # Typed into a window: the window stays open. Started by a file, a script or an agent: the caller learns that it failed.
+  $line = [Environment]::GetCommandLineArgs()
+  $called = $PSCommandPath -or ($line -match '^-(c|command|f|file|e|ec|enc|encodedcommand|noni|noninteractive)$')
+  if ($called -and -not ($line -match '^-noe(xit)?$')) { exit 1 }
+}

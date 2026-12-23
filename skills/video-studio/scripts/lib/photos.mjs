@@ -106,7 +106,7 @@ async function search(args) {
   let sheet = null;
   if (results.length && args.sheet !== false) {
     const out = path.join(dir ? path.join(dir, 'stills') : path.join(path.resolve(expandHome(effectiveDefaults().outputDir)), '_staging'), `photos-${slugify(q, 30)}.png`);
-    try { say(`> Putting ${results.length} photos on one sheet...`); sheet = await makeSheet(results, args.out ? path.resolve(expandHome(String(args.out))) : out); } catch (e) { notes.push(`no picture sheet (${e.message.slice(0, 120)}); open the links instead`); }
+    try { say(`> Putting ${results.length} photos on one sheet...`); sheet = await makeSheet(results, args.out ? path.resolve(expandHome(String(args.out))).replace(/(?<!\.(?:png|jpe?g))$/i, '.png') : out); } catch (e) { notes.push(`no picture sheet (${e.message.slice(0, 120)}); open the links instead`); }
   }
   const result = {
     query: q, shape, license: args.license || 'credit', sheet,
@@ -149,7 +149,7 @@ async function get(args) {
     rel = path.relative(dir, file).split(path.sep).join('/');
     const credit = { file: rel, title: p.title, creator: p.creator, license: p.licenseName, licenseUrl: p.licenseUrl, source: p.source, url: p.page, needsCredit: p.needsCredit, line: p.credit };
     if (as === 'photo') pj.photos.push({ file: rel, text: args.text ? String(args.text) : '', seconds: Number(args.seconds) || 2.6, credit });
-    else { pj.media = { ...(pj.media || {}), [SLOTS[as]]: rel }; pj.mediaCredits = { ...(pj.mediaCredits || {}), [SLOTS[as]]: credit }; }
+    else { pj.media = { ...(pj.media || {}), [SLOTS[as]]: rel, ...(pj.media?.[`${as}Focus`] ? { [`${as}Focus`]: '' } : {}) }; pj.mediaCredits = { ...(pj.mediaCredits || {}), [SLOTS[as]]: credit }; }
     writeJson(path.join(dir, 'project.json'), pj);
     credits = writeCredits(dir, pj);
   }

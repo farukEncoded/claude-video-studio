@@ -3,6 +3,8 @@
 Make and edit videos by chatting with Claude. Say what you need, answer a few quick questions, approve the pictures, and
 get finished MP4s sized for Reels, TikTok, YouTube or your website. Free, open source, and made on your own computer.
 
+**[Watch three sample films](https://farukencoded.github.io/claude-website-studio/#videos)**
+
 ![The same bakery ad in six looks: bold, minimal, luxury, playful, tech and corporate](docs/img/looks.jpg)
 
 ## Start with one line
@@ -170,6 +172,11 @@ command that fixes it. More in [setup-and-keys.md](skills/video-studio/reference
 
 Delete `~/.claude/skills/video-studio` (plugin: `claude plugin uninstall video-studio@video-studio`). To remove settings,
 keys and private tools as well, delete `~/.video-studio`.
+
+## Also from this project
+
+**[Website Studio](https://github.com/farukEncoded/claude-website-studio)**: the same idea for websites. Say what you need, get
+a finished site, and publish it.
 
 ## Credits and licence
 

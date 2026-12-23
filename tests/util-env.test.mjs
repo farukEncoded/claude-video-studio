@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs, deepMerge, getPath, setPath, unsetPath, parseValue, slugify, versionAtLeast, escapeHtml } from '../skills/video-studio/scripts/lib/util.mjs';
+import { parseArgs, canUseProxy, deepMerge, getPath, proxyEnv, setPath, unsetPath, parseValue, slugify, versionAtLeast, escapeHtml } from '../skills/video-studio/scripts/lib/util.mjs';
 import { parseDotenv, updateDotenv, keyNameFromId, maskKey } from '../skills/video-studio/scripts/lib/env.mjs';
 import { parseFontCss } from '../skills/video-studio/scripts/lib/fonts.mjs';
 
@@ -15,6 +15,12 @@ test('parseArgs: positionals, booleans, arrays, --no-x, values that look negativ
   assert.equal(a.threshold, '-35');
   assert.equal(a.perLine, true);
   assert.equal(a.length, '20');
+});
+
+test('a company proxy is used where Node.js can, and never for this computer itself', () => {
+  assert.equal(canUseProxy('22.15.0'), false); assert.equal(canUseProxy('22.21.0'), true); assert.equal(canUseProxy('23.9.0'), false); assert.equal(canUseProxy('24.1.0'), true);
+  assert.equal(proxyEnv({}, '24.1.0'), null); assert.equal(proxyEnv({ HTTPS_PROXY: 'http://p:1' }, '22.15.0'), null);
+  const e = proxyEnv({ HTTPS_PROXY: 'http://p:1', NO_PROXY: 'intern' }, '24.1.0'); assert.equal(e.NODE_USE_ENV_PROXY, '1'); assert.equal(e.NO_PROXY, 'intern,localhost,127.0.0.1,::1'); assert.equal(proxyEnv(e, '24.1.0'), null);
 });
 
 test('deepMerge merges objects, replaces arrays, drops $ keys', () => {

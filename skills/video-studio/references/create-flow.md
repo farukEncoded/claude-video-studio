@@ -23,7 +23,7 @@ A thin website → ask for the offer and one true proof point, nothing more. No 
                 "sounds": "on", "captions": "on", "effort": "standard" },
   "brand": { "name": "Sunny & Co", "website": "https://sunny.example", "colors": ["#FF5A1F", "#101014", "#FFFFFF"],
              "logo": "C:/path/logo.png", "cta": "Shop Now" },
-  "media": { "heroImage": "C:/path/product.jpg", "proofImage": "", "backgroundVideo": "" },
+  "media": { "heroImage": "C:/path/product.jpg", "heroFocus": "top", "proofImage": "", "backgroundVideo": "" },
   "copy": { "hookLine1": "Linen that breathes", "hookLine2": "30% off this week",
             "point1": "Cool in any heat", "ctaText": "Shop Now", "ctaSub": "sunny.example" },
   "brief": { "goal": "Sell the summer linen line", "audience": "Women 25-45 in warm cities",
@@ -37,7 +37,8 @@ A thin website → ask for the offer and one true proof point, nothing more. No 
 - `brand.colors` = `[accent, background, text]`. One colour is enough; the others are made to stay readable.
 - `copy`: write only lines you have something true to say for. **A line you leave out stays empty and its scene is
   left out**; that is better than filler. One selling point is fine too: it becomes one big statement.
-- Pictures are copied into the project. `backgroundVideo` plays behind the first scenes and is looped if it is short.
+- Pictures are copied into the project. They are cropped to the scene: `heroFocus` and `proofFocus` say what stays
+  visible (`top`, `left`, `"50% 20%"`; default: the middle), so no face or product is cut off. `backgroundVideo` plays behind the first scenes and is looped if it is short.
 
 `studio new "<title>" --brief brief.json --context <staging>/context --json` picks scenes for the length, sets size,
 look and fonts (non-Latin fonts are downloaded) and writes `project.json`, `BRIEF.md`, `SCRIPT.md` and `index.html`.

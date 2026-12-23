@@ -238,6 +238,16 @@ export function loadPreset(name) {
   return readJson(path.join(SKILL_DIR, 'presets', `${name}.json`));
 }
 
+/** Companies and cloud sessions often reach the internet through a proxy. Node only follows HTTPS_PROXY when it is told so at its start, from 22.21 and 24.0 on. */
+export const proxyOf = (env = process.env) => env.HTTPS_PROXY || env.https_proxy || env.HTTP_PROXY || env.http_proxy || null;
+export const canUseProxy = (version = process.versions.node) => versionAtLeast(version, '24.0.0') || (/^22\./.test(version) && versionAtLeast(version, '22.21.0'));
+/** The environment for starting the same command once more with the proxy in use, or null when that is not needed. This computer itself is never asked through the proxy. */
+export function proxyEnv(env = process.env, version = process.versions.node) {
+  if (!proxyOf(env) || env.NODE_USE_ENV_PROXY || !canUseProxy(version)) return null;
+  const none = [env.NO_PROXY || env.no_proxy, 'localhost', '127.0.0.1', '::1'].filter(Boolean).join(',');
+  return { ...env, NODE_USE_ENV_PROXY: '1', NO_PROXY: none, no_proxy: none };
+}
+
 export function versionAtLeast(version, min) {
   const a = String(version).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
   const b = String(min).split('.').map((n) => parseInt(n, 10) || 0);

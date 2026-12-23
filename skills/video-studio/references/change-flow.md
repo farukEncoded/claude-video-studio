@@ -21,12 +21,13 @@ pictures the scene that changed (seconds, not a render). Look at the picture bef
 | "Add an offer" | `set <p> offerMain="2 FOR 1" offerSub="Until Sunday"` (the scene appears by itself) |
 | "Make it 15 seconds" | without a voice: `set <p> length=15`; with a voice: shorten `SCRIPT.md`, then `voice <p>` |
 | "Swap the photo", "use this logo" | `set <p> heroImage=<file>` · `logo=<file>` (copied into the project) |
+| "Her head is cut off", "show more of the left side" | `set <p> heroFocus=top` · `proofFocus=left` · `heroFocus="50% 20%"` (from the left, from the top) |
 | "Other music", "no music" | `music search …` then `music get …` · `set <p> music=<file>` · `set <p> music=off` |
 | "Sounds are too much", "add sounds" | `set <p> sounds=off` · `sounds=on` |
 | "Man's voice", "say it warmer" | `voice <p> --gender male` · `--tone "warm, calm"` |
 | "She says the name wrong" | respell it in `SCRIPT.md` ("Nvidia" → "En-vidia"), then `voice <p>` |
 | "No captions" | `set <p> captions=off` |
-| Photo video: "text on photo 3", "photo 2 longer" | `set <p> photo3="Sunset, day two"` · `photo2.seconds=4` |
+| Photo video: "text on photo 3", "photo 2 longer" | `set <p> photo3="Sunset, day two"` · `photo2.seconds=4` · `photo2.focus=top` · `photo2.fit=whole` (all of it) |
 | "Go back", "it was better before" | `undo <p>` (again for the step before; `--list` shows them) |
 | "Show me second 7" | `still <p> --at 7` · `--at hook,cta` |
 | "Test two openings" | add `variants` (`create-flow.md` §6), then `render <p> --variants` |

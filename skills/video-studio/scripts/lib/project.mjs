@@ -60,6 +60,19 @@ export function setAttr(tag, name, value) {
   return re.test(tag) ? tag.replace(re, v) : tag.replace(/\s*(\/?)>$/, `${v}$1>`);
 }
 
+/** Which part of a cropped picture stays visible: words ("top", "left bottom") or two percentages ("50% 20%"), as a CSS position. */
+export function focusOf(value) {
+  const words = String(value).trim().toLowerCase().replace(/cent(re|er)|middle/g, '50%').split(/[\s,]+/).filter(Boolean);
+  const X = { left: '0%', right: '100%' }; const Y = { top: '0%', bottom: '100%' };
+  const fine = (w) => w in X || w in Y || (/^\d{1,3}(\.\d+)?%$/.test(w) && parseFloat(w) <= 100);
+  const [a, b] = words; let at = null;
+  if (words.length === 1 && fine(a) && (a in X || a in Y || a === '50%')) at = [X[a] || '50%', Y[a] || '50%'];
+  else if (words.length === 2 && words.every(fine) && !(a in X && b in X) && !(a in Y && b in Y)) { const [x, y] = a in Y || b in X ? [b, a] : [a, b]; at = [X[x] || x, Y[y] || y]; }
+  if (!at) throw new UserError(`"${value}" does not say which part of the picture should stay visible.`, 'Use top, bottom, left, right, center, two of them ("left top"), or two percentages from the left and from the top ("50% 20%").');
+  return at.join(' ');
+}
+const FOCUS = { 'hook-img': 'heroFocus', 'value-img': 'heroFocus', 'proof-img': 'proofFocus' };
+
 /** Patch attributes on the opening tag that has id="<id>". */
 export function patchTag(html, id, attrs) {
   const re = new RegExp(`<[a-zA-Z][\\w-]*\\b[^>]*\\sid="${id}"[^>]*>`);
@@ -392,6 +405,7 @@ export function buildProject(dir) {
   if (values.layout && !html.includes('"id":"layout"')) delete values.layout; // templates and older projects with one layout
   for (const k of ['heroImage', 'proofImage', 'logo']) if (pj.media && pj.media[k] !== undefined) values[k] = pj.media[k];
   for (const k of ['heroImage', 'proofImage', 'logo']) if (values[k] && !isFile(path.join(dir, values[k]))) warnings.push(`${k} file not found: ${values[k]}`);
+  for (const [id, key] of Object.entries(FOCUS)) if (pj.media?.[key] !== undefined) html = patchTag(html, id, { style: pj.media[key] ? `object-position: ${focusOf(pj.media[key])}` : null }).html;
   const v = updateVariables(html, values);
   html = v.html;
   if (v.unknown?.length) warnings.push(`not template variables (ignored): ${v.unknown.join(', ')}`);

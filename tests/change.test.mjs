@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { applyChange, sceneForKey, settledTime } from '../skills/video-studio/scripts/lib/revise.mjs';
-import { scenesFor, sceneOfCopy, resolveLook, lookCss } from '../skills/video-studio/scripts/lib/project.mjs';
+import { focusOf, scenesFor, sceneOfCopy, resolveLook, lookCss } from '../skills/video-studio/scripts/lib/project.mjs';
 import { contrast, readableOn, inkOn, isDark } from '../skills/video-studio/scripts/lib/colors.mjs';
 
 const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio', 'scripts', 'studio.mjs');
@@ -35,6 +35,15 @@ test('plain words change the right thing', () => {
   applyChange(pj, 'length', '23', { copy });
   assert.equal(pj.scenes.reduce((s, x) => s + x.duration, 0), 23);
   assert.throws(() => applyChange(pj, 'ctaTxt', 'x', { copy }), (e) => /ctaText/.test(e.fix || e.message + e.hint));
+});
+
+test('the visible part of a cropped photo can be chosen', () => {
+  assert.equal(focusOf('top'), '50% 0%'); assert.equal(focusOf('left'), '0% 50%'); assert.equal(focusOf('centre'), '50% 50%'); assert.equal(focusOf('Bottom left'), '0% 100%'); assert.equal(focusOf('left, 20%'), '0% 20%'); assert.equal(focusOf('50% 20%'), '50% 20%'); assert.equal(focusOf('top 30%'), '30% 0%');
+  for (const bad of ['up', '20%', 'top bottom', '10% 120%', '1 2 3', '', 'top"; x']) assert.throws(() => focusOf(bad), /which part/, bad);
+  const pj = project(); pj.media = { heroImage: 'a.jpg' };
+  assert.deepEqual(applyChange(pj, 'heroFocus', 'top', { copy }), { key: 'media.heroFocus', from: null, to: '50% 0%' }); assert.equal(sceneForKey('media.heroFocus', ['hook', 'cta']), 'hook'); assert.equal(sceneForKey('media.proofFocus', ['hook', 'proof']), 'proof');
+  applyChange(pj, 'heroImage', 'b.jpg', { copy }); assert.equal(pj.media.heroFocus, '');
+  const film = { photos: [{ file: 'a.jpg' }] }; applyChange(film, 'photo1.focus', 'top', {}); applyChange(film, 'photo1.fit', 'whole', {}); assert.deepEqual(film.photos[0], { file: 'a.jpg', focus: '50% 0%', fit: 'whole' }); assert.throws(() => applyChange(film, 'photo1.fit', 'big', {}), /way to fit/);
 });
 
 test('words for a missing scene bring it in, and off takes a scene out', () => {
