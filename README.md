@@ -143,7 +143,7 @@ stored in `~/.video-studio/.env` on your computer.
 | [Kokoro](https://github.com/hexgrad/kokoro) | free AI voice | when you want it |
 | Parakeet, whisper.cpp | speech to captions | when you want it |
 
-About 250 MB for the basics. You see the plan first. Settings, keys and private tool copies live in `~/.video-studio/`,
+About 300 MB for the basics. You see the plan first. Settings, keys and private tool copies live in `~/.video-studio/`,
 videos in `~/Videos/video-studio` (or a folder you choose). Tools you already have are used, not changed.
 
 **What leaves your computer:** search words for music and photos go to the library's website; with an online voice, the

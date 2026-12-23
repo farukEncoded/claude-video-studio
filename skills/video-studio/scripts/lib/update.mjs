@@ -275,7 +275,9 @@ export async function cmdUpdate(args) {
   }
 
   const newer = compareVersions(latest.version, info.version) > 0;
-  const plan = updatePlan({ info, how, fresh: Boolean(args.fresh) });
+  // "Fresh" is for a damaged copy. The skills tool compares version marks only and would answer "up to date", so then the files are replaced here.
+  const direct = how.method === 'copy' || (how.method === 'npx-skills' && !newer);
+  const plan = updatePlan({ info, how: direct ? { ...how, method: 'copy' } : how, fresh: Boolean(args.fresh) });
   const base = {
     installed: info.version, latest: latest.version, updateAvailable: newer, notes: latest.notes || [],
     installedAs: how.method, installedAsLabel: METHOD_LABEL[how.method], keeps: 'Your defaults, saved presets, keys and projects stay as they are.',
@@ -292,7 +294,7 @@ export async function cmdUpdate(args) {
   if (!newer && !args.fresh) return printResult({ ok: true, ...base, changed: false }, args.json, (r) => `You already have the newest version (${r.installed}).`);
 
   let detail = {};
-  if (how.method === 'copy') detail = await replaceCopy(info, latest.version, how.dir);
+  if (direct) detail = await replaceCopy(info, latest.version, how.dir);
   else {
     const run = how.method === 'plugin' ? claudeCli()
       : how.method === 'npx-skills' ? (() => { const n = npmCommand('npx'); return n && ((a) => runCapture(n.cmd, [...n.args, ...a], { timeout: 240000 })); })()
@@ -302,12 +304,15 @@ export async function cmdUpdate(args) {
       const dirty = runCapture('git', ['-C', how.root, 'status', '--porcelain', '--untracked-files=no'], { timeout: 30000 });
       if (dirty.stdout.trim()) throw new UserError('This clone has your own changes, so it was not updated.', `Commit or stash them, then: ${plan.manual}`);
     }
+    const commit = () => (how.method === 'clone' ? runCapture('git', ['-C', how.root, 'rev-parse', 'HEAD'], { timeout: 30000 }).stdout.trim() : '');
+    const before = commit();
     for (const step of plan.steps) {
       say(`> ${how.method === 'plugin' ? 'claude' : how.method === 'clone' ? 'git' : 'npx'} ${step.join(' ')}`);
       const r = run(step);
       if (r.code !== 0) throw new UserError(`The update stopped: ${(r.stderr || r.stdout).trim().slice(-300)}`, plan.manual);
     }
     detail = { version: latest.version };
+    if (before && before === commit()) return printResult({ ok: true, ...base, changed: false }, args.json, (r) => `This clone is already the same as on GitHub (version ${r.installed}).`);
   }
   patchState({ update: { latest: latest.version, notes: latest.notes, checkedAt: new Date().toISOString() } });
   printResult({ ok: true, ...base, changed: true, ...detail, after: plan.after, undo: how.method === 'copy' && earlier(detail.version) ? 'update --undo --yes' : null }, args.json, (r) => [

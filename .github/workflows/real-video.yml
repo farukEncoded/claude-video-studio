@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: real-video-${{ github.ref }}
+  group: real-video-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -103,7 +103,9 @@ jobs:
           ls -la "$HOME/.claude/skills" "$HOME/.agents/skills"
           node "$HOME/.claude/skills/video-studio/scripts/studio.mjs" version --json | tee version.json
           grep -q '"installedAs": "npx-skills"' version.json
+          echo damaged > "$HOME/.agents/skills/video-studio/SKILL.md"
           node "$HOME/.claude/skills/video-studio/scripts/studio.mjs" update --fresh --yes --json
+          grep '^name: video-studio$' "$HOME/.claude/skills/video-studio/SKILL.md"
           node "$HOME/.claude/skills/video-studio/scripts/studio.mjs" version --json
       - name: From GitHub as a Claude Code plugin, then its update
         run: |

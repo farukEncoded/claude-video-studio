@@ -67,10 +67,10 @@ function saveTool(key, value) {
 
 async function stepFfmpeg(ctx) {
   if (findFfmpeg() && findFfprobe()) return { status: 'skipped', detail: 'already installed' };
-  if (ctx.dry) return { status: 'planned', detail: IS_WIN ? 'winget install Gyan.FFmpeg (fallback: official static build)' : IS_MAC ? 'brew install ffmpeg' : 'package manager or official static build (no sudo needed)' };
+  if (ctx.dry) return { status: 'planned', detail: IS_WIN ? 'winget install Gyan.FFmpeg.Essentials, ~120 MB (fallback: official static build)' : IS_MAC ? 'brew install ffmpeg' : 'package manager or official static build (no sudo needed)' };
   if (IS_WIN && hasCmd('winget')) {
     say('> Installing FFmpeg with winget (no admin needed)...');
-    await runLive('winget', ['install', '--id', 'Gyan.FFmpeg', '-e', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']);
+    await runLive('winget', ['install', '--id', 'Gyan.FFmpeg.Essentials', '-e', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']);
   } else if (IS_MAC) {
     if (!which('brew')) return { status: 'manual', detail: 'Homebrew not found', fix: 'Install Homebrew from https://brew.sh, then run: brew install ffmpeg' };
     say('> Installing FFmpeg with Homebrew...');
@@ -128,7 +128,7 @@ async function stepHyperframes(ctx) {
 }
 
 async function stepChrome(ctx) {
-  if (ctx.dry) return ctx.has('chrome') ? { status: 'skipped', detail: 'already installed' } : { status: 'planned', detail: 'hyperframes browser ensure (downloads Chrome headless, ~150 MB)' };
+  if (ctx.dry) return ctx.has('chrome') ? { status: 'skipped', detail: 'already installed' } : { status: 'planned', detail: 'hyperframes browser ensure (downloads Chrome headless, ~130 MB)' };
   if (!findHyperframes({ allowNpx: false })) return { status: 'failed', fix: 'Install HyperFrames first' };
   say('> Making sure the render browser is installed...');
   const r = await hyperframes(['browser', 'ensure'], { live: true });

@@ -205,7 +205,7 @@ line, then one multiSelect question "Which clips?" with them as options.
 
 ```json
 {"questions":[{"question":"Install the video tools now?","header":"Setup","multiSelect":false,"options":[
- {"label":"Install (Recommended)","description":"FFmpeg, HyperFrames and its browser: about 250 MB, free"},
+ {"label":"Install (Recommended)","description":"FFmpeg, HyperFrames and its browser: about 300 MB, free"},
  {"label":"With voice and captions","description":"Adds a free AI voice and speech-to-text: about 1 GB, free"},
  {"label":"Not now","description":"Nothing is installed"}]}]}
 ```

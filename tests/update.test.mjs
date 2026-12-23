@@ -63,8 +63,8 @@ function studio(dir, home, args, env = {}) {
     c.on('close', (status) => { let data = null; try { data = JSON.parse(out); } catch { /* shown by the assert */ } resolve({ status, data, out, err }); });
   });
 }
-const installed = (name, version = '0.0.9') => {
-  const dir = skillCopy(path.join(TMP, name, 'skills', 'video-studio'), version, { 'old-file.md': 'bye' });
+const installed = (name, version = '0.0.9', under = '') => {
+  const dir = skillCopy(path.join(TMP, name, under, 'skills', 'video-studio'), version, { 'old-file.md': 'bye' });
   const home = path.join(TMP, name, 'home');
   fs.mkdirSync(home, { recursive: true });
   return { dir, home };
@@ -138,6 +138,41 @@ test('a copied skill: look first, then update, keep settings, and go back', asyn
   assert.match((await studio(dir, home, ['update', '--undo'])).data.error, /no earlier version/);
   assert.ok(fs.existsSync(path.join(dir, 'old-file.md')));
   assert.equal((await studio(dir, home, ['version'])).data.version, '0.0.9');
+});
+
+test('a folder shared through the skills tool: a fresh download repairs it, although the version is the same', async () => {
+  const { dir, home } = installed('shared', '9.1.0', '.agents');
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), 'damaged');
+  const look = await studio(dir, home, ['update', '--fresh']);
+  assert.equal(look.data.installedAs, 'npx-skills', look.out + look.err);
+  assert.ok(!look.data.will.join(' ').includes('skills update'), 'that would only say "up to date"');
+  const r = await studio(dir, home, ['update', '--fresh', '--yes']);
+  assert.equal(r.data?.changed, true, r.out + r.err);
+  assert.match(fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'), /^name: video-studio$/m);
+  assert.ok(fs.existsSync(path.join(dir, 'new-file.md')));
+  assert.equal(r.data.undo, null);
+});
+
+test('a git clone is pulled, never written over, and only counts as changed when it did', async () => {
+  const git = (cwd, ...a) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...a], { cwd, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+  const origin = path.join(TMP, 'origin'); const root = path.join(TMP, 'clone'); const home = path.join(TMP, 'clone-home');
+  const src = skillCopy(path.join(origin, 'skills', 'video-studio'), '0.0.9');
+  fs.cpSync(path.join(ROOT, '.claude-plugin'), path.join(origin, '.claude-plugin'), { recursive: true });
+  git(origin, 'init', '-q'); git(origin, 'add', '-A'); git(origin, 'commit', '-q', '-m', 'one');
+  git(TMP, 'clone', '-q', origin, root); git(root, 'config', 'core.autocrlf', 'false');
+  const dir = path.join(root, 'skills', 'video-studio');
+  skillCopy(src, '9.1.0', { 'new-file.md': 'hello' }); git(origin, 'add', '-A'); git(origin, 'commit', '-q', '-m', 'two');
+
+  fs.appendFileSync(path.join(dir, 'SKILL.md'), 'my own line\n');
+  const mine = await studio(dir, home, ['update', '--yes']);
+  assert.match(mine.data?.error || '', /your own changes/, mine.out + mine.err);
+  git(root, 'checkout', '-q', '--', '.');
+
+  const done = await studio(dir, home, ['update', '--yes']);
+  assert.deepEqual([done.data?.installedAs, done.data?.changed, done.data?.version], ['clone', true, '9.1.0'], done.out + done.err);
+  assert.ok(fs.existsSync(path.join(dir, 'new-file.md')));
+  const again = await studio(dir, home, ['update', '--fresh', '--yes']);
+  assert.equal(again.data?.changed, false, again.out + again.err);
 });
 
 test('a download that is not this skill never replaces anything', async () => {

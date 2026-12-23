@@ -4,7 +4,8 @@
 
 - Choose which part of a photo stays visible: "her head is cut off", "show more of the left side", "fit the whole photo".
 - Works behind a company proxy by itself (Node.js 22.21 or newer, or 24).
-- "Go back to the earlier version" also works after "download it fresh".
+- "Go back to the earlier version" also works after "download it fresh", and a fresh download also repairs a folder shared by several agents.
+- Windows: a smaller FFmpeg, 145 MB less to download.
 - Windows: when the installer has to stop, it says why in one plain sentence and leaves the window open.
 - New: [Website Studio](https://github.com/farukEncoded/claude-website-studio), the same idea for websites. Three films made with Video Studio are on [its page](https://farukencoded.github.io/claude-website-studio/#videos).
 

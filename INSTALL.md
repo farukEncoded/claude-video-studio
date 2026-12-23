@@ -19,7 +19,7 @@ first video together.
 
 > **Video Studio** lets you make and edit videos by chatting with me: ads, intros, explainers, photo videos, captions,
 > short clips. Everything is made on your computer; it's free and open source.
-> I'll add one folder to your Claude skills, then a few free video tools (about 250 MB).
+> I'll add one folder to your Claude skills, then a few free video tools (about 300 MB).
 
 Ask one question: **Install it (Recommended)** · **Only the skill, tools later** · **Tell me more first**.
 "More" = the table *What gets installed* in the README.
