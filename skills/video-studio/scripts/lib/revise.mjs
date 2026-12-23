@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   readJson, writeJson, printResult, say, UserError, loadPreset, isFile, isDir, expandHome, slugify, round, getPath, setPath,
-  parseValue, escapeHtml, nearest, runCapture,
+  parseValue, escapeHtml, nearest, runCapture, dropFolder,
 } from './util.mjs';
 import { readState, patchState } from './update.mjs';
 import { effectiveDefaults } from './config.mjs';
@@ -203,7 +203,7 @@ export async function takeStills(dir, items, outDir) {
       if (src) fs.copyFileSync(path.join(tmp, src), file);
       return { name: i.name, at: round(i.at, 2), file: src ? file : null };
     });
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { dropFolder(tmp); }
 }
 
 export async function cmdStill(args) {
@@ -240,7 +240,10 @@ export async function cmdReview(args) {
   const { wordsReport } = await import('./words.mjs');
   const spoken = spokenMoments(dir, pj); const near = (t) => spoken.reduce((best, x) => (Math.abs(x - t) < Math.abs(best - t) ? x : best), spoken[0] ?? t);
   const items = [{ name: 'first frame', at: 0 }, ...(built.scenes || []).map((s) => ({ name: s.id, at: spoken.filter((t) => t > s.start + s.duration * 0.45 && t < s.start + s.duration - 0.2).pop() ?? settledTime(s) }))];
-  if (items.length === 1) items.push(...[0.2, 0.5, 0.8].map((f, i) => ({ name: ['early', 'middle', 'late'][i], at: near(built.duration * f) })), { name: 'end', at: built.duration - 0.3 });
+  if (items.length === 1) {                                                // captions over a film: moments with words, each only once
+    for (const [name, f] of [['early', 0.2], ['middle', 0.5], ['late', 0.8]]) { const at = near(built.duration * f); items.push({ name, at: items.some((x) => Math.abs(x.at - at) < 0.2) ? built.duration * f : at }); }
+    items.push({ name: 'end', at: built.duration - 0.3 });
+  }
   const [check, stills, words] = await Promise.all([checkPage(dir, pj), takeStills(dir, items, path.join(dir, 'stills')), wordsReport(dir, pj)]);
   const shots = stills.filter((s) => s.file); const wide = (pj.width || 1080) > (pj.height || 1920); const cellW = wide ? 520 : 300;
   const sheet = shots.length ? await pictureSheet({ columns: shots.map((s) => ({ label: `${s.name} · ${s.at} s`, images: [s.file] })), cellW, cellH: Math.round(cellW * pj.height / pj.width), perRow: wide ? 3 : 6, out: path.join(dir, 'stills', 'review.png'), title: pj.title || 'Review' }) : null;
@@ -350,7 +353,7 @@ img{position:absolute;object-fit:cover;border-radius:10px;background:#000}</styl
     if (!f) throw new UserError(`Could not make the comparison sheet: ${(r.stderr || r.stdout).trim().slice(-200)}`);
     fs.copyFileSync(path.join(shot, f), out);
     return out;
-  } finally { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+  } finally { dropFolder(tmp); }
 }
 
 function copyProject(src, dst) {
@@ -393,5 +396,5 @@ export async function cmdLooks(args) {
     await pictureSheet({ columns, cellW, cellH: Math.round(cellW * (pj.height / pj.width)), out, title: 'Looks' });
     printResult({ dir, sheet: out, current: pj.style, looks: columns.map((c, i) => ({ number: i + 1, style: c.style, label: c.label, summary: c.summary })), choose: `set "${dir}" style=<style>` }, args.json,
       (r) => `Sheet: ${r.sheet}\n${r.looks.map((l) => `  ${l.number}. ${l.label} (${l.style}): ${l.summary}`).join('\n')}\nPick one: studio.mjs ${r.choose}`);
-  } finally { fs.rmSync(work, { recursive: true, force: true }); }
+  } finally { dropFolder(work); }
 }

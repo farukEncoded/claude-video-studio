@@ -176,11 +176,16 @@ function captionLayout(aspect, W, H) {
   }
 }
 
+/** About how wide bold letters are, in small Latin letters: capitals, Indian and East Asian letters take more, marks above or below nothing. */
+const wideAs = (text) => [...text].reduce((n, c) => n + (/\p{Mn}/u.test(c) ? 0 : /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(c) ? 1.7 : /[\p{Lu}\u0900-\u0dff]/u.test(c) ? 1.25 : 1), 0);
+
 export function captionsHtml({ groups, W, H, aspect, rtl, font, accent, fontCss = '' }) {
   const L = captionLayout(aspect, W, H);
+  const room = (L.maxW - L.size) / (L.size * 0.6);      // a longer word (German has many) gets smaller letters instead of leaving the frame
   const groupHtml = groups.map((g, i) => {
+    const longest = Math.max(...g.words.map((w) => wideAs(w.text))); const small = longest > room ? ` style="font-size: ${Math.floor((L.size * room) / longest)}px"` : '';
     const words = g.words.map((w, j) => `<span class="cw" id="cap-${i}-w${j}">${escapeHtml(w.text)}</span>`).join(rtl ? ' ' : ' ');
-    return `    <div id="cap-${i}" class="cap clip" data-start="${g.start}" data-duration="${round(g.end - g.start, 3)}" data-track-index="0"><span class="cap-inner" id="cap-${i}-in">${words}</span></div>`;
+    return `    <div id="cap-${i}" class="cap clip" data-start="${g.start}" data-duration="${round(g.end - g.start, 3)}" data-track-index="0"><span class="cap-inner" id="cap-${i}-in"${small}>${words}</span></div>`;
   }).join('\n');
   const data = JSON.stringify(groups.map((g) => [g.start, g.end, g.words.map((w) => w.start)]));
   return `<template>

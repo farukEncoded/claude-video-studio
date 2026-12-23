@@ -2,7 +2,7 @@
 // `search` lists what fits; `get` downloads the person's pick into the project, wires it in and records the credit.
 import fs from 'node:fs';
 import path from 'node:path';
-import { UserError, printResult, say, readJson, writeJson, isFile, slugify, round, fmtSeconds, expandHome, runCapture } from './util.mjs';
+import { UserError, printResult, say, readJson, writeJson, isFile, slugify, round, fmtSeconds, expandHome, runCapture, dropFolder } from './util.mjs';
 import { findFfmpeg, findFfprobe, toolEnv } from './tools.mjs';
 import {
   ALLOWED, LICENSE_SETS, licenseSet, describe, parseLicense, getJson, fetchFile, openverseUrl, openverseItemUrl, openverseQueries, ccmixterUrl, commonsUrl, commonsRecords, commonsLicenseFilter, wordScore, writeCredits,
@@ -163,7 +163,7 @@ function audioSeconds(file) {
   let j = null;
   try { j = JSON.parse(r.stdout); } catch { /* handled below */ }
   if (r.code !== 0 || !j?.streams?.length) {
-    try { fs.rmSync(file); } catch { /* ignore */ }
+    dropFolder(file);
     throw new UserError('The downloaded file is not playable audio.', 'Pick another track.');
   }
   return j.format?.duration ? round(Number(j.format.duration), 2) : null;
@@ -176,7 +176,7 @@ function toMp3(file) {
   if (!ffmpeg) return file;
   const out = file.replace(/\.[^.]+$/, '.mp3');
   const r = runCapture(ffmpeg, ['-y', '-v', 'error', '-i', file, '-vn', '-c:a', 'libmp3lame', '-b:a', '192k', out], { timeout: 300000, env: toolEnv() });
-  if (r.code === 0 && isFile(out)) { fs.rmSync(file); return out; }
+  if (r.code === 0 && isFile(out)) { dropFolder(file); return out; }
   return file;
 }
 

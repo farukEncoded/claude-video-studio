@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  SKILL_DIR, studioHome, readJson, writeJson, printResult, say, UserError, runCapture, which, isFile, isDir,
+  SKILL_DIR, studioHome, readJson, writeJson, printResult, say, UserError, runCapture, which, isFile, isDir, dropFolder,
 } from './util.mjs';
 import { readConfig } from './config.mjs';
 import { npmCommand } from './tools.mjs';
@@ -217,7 +217,7 @@ export async function replaceCopy(info, version, dir) {
     // The same version once more (it seemed broken): the kept earlier version stays the one to go back to.
     const again = next.version === info.version;
     const backup = again ? path.join(tmp, 'before') : path.join(studioHome(), 'backup', info.version);
-    if (!again) fs.rmSync(path.join(studioHome(), 'backup'), { recursive: true, force: true });
+    if (!again) dropFolder(path.join(studioHome(), 'backup'));
     syncDir(dir, backup);
     say('> Replacing the skill files (settings and keys stay as they are)...');
     let r;
@@ -227,7 +227,7 @@ export async function replaceCopy(info, version, dir) {
     }
     if (!again) patchState({ backup: { version: info.version, dir: backup, at: new Date().toISOString() } });
     return { version: next.version, files: r.written, removed: r.removed, ...(again ? {} : { backup }) };
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { dropFolder(tmp); }
 }
 
 // ---------------- commands ----------------
@@ -262,7 +262,7 @@ export async function cmdUpdate(args) {
     const keep = fs.mkdtempSync(path.join(os.tmpdir(), `${info.name}-undo-`));
     syncDir(b.dir, keep);
     syncDir(keep, how.dir);
-    fs.rmSync(keep, { recursive: true, force: true });
+    dropFolder(keep);
     patchState({ update: { ...(readState().update || {}), skipped: info.version } });
     return printResult({ ok: true, from: info.version, version: b.version }, args.json, (r) => `Back on version ${r.version}.`);
   }

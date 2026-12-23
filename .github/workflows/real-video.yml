@@ -127,6 +127,7 @@ jobs:
         include:
           - { os: ubuntu-latest, way: private copy }
           - { os: macos-latest, way: private copy }
+          - { os: macos-26-intel, way: private copy }
           - { os: windows-latest, way: private copy }
           - { os: windows-latest, way: winget }
     runs-on: ${{ matrix.os }}

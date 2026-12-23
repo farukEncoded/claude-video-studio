@@ -75,6 +75,14 @@ test('summarizeCheck parses hyperframes check JSON, even with log noise around i
   assert.deepEqual(parseJsonLoose('x {"a":1} y'), { a: 1 });
 });
 
+test('a very long word in the captions gets smaller letters, others do not', () => {
+  const at = (aspect, W, H, text) => captionsHtml({ groups: [{ start: 0, end: 1, words: [{ text, start: 0, end: 1 }] }], W, H, aspect, font: 'Inter', accent: '#FFD400' }).match(/class="cap-inner" id="cap-0-in"(?: style="font-size: (\d+)px")?/)[1];
+  assert.equal(at('9:16', 1080, 1920, 'Qualität'), undefined);
+  const small = Number(at('9:16', 1080, 1920, 'Geschwindigkeitsbegrenzung')); assert.ok(small > 36 && small < 56, String(small));
+  assert.ok(Number(at('9:16', 1080, 1920, 'GESCHWINDIGKEITSBEGRENZUNG')) < small);
+  assert.equal(at('16:9', 1920, 1080, 'Geschwindigkeitsbegrenzung'), undefined, 'a wide frame has room');
+});
+
 test('captionsHtml makes timed, word-highlight caption clips', () => {
   const html = captionsHtml({ groups: [{ start: 0.2, end: 1, words: [{ text: 'Tap', start: 0.2, end: 0.5 }, { text: '<Shop>', start: 0.5, end: 1 }] }],
     W: 1080, H: 1920, aspect: '9:16', rtl: false, font: '"Inter", sans-serif', accent: '#FF5A1F' });

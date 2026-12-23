@@ -73,18 +73,32 @@ export function readJson(file, fallback = undefined) {
 }
 
 /** Atomic JSON write (tmp + rename) so a crash never leaves half a config. */
+/** A short pause inside a synchronous step. */
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Puts a finished file (or folder) in its place. OneDrive or a virus scanner may be reading the old one: then again a little later. */
+export function putInPlace(from, to) {
+  for (let i = 1; ; i++) {
+    try { return fs.renameSync(from, to); } catch (e) {
+      if (i <= 5 && ['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) { pause(i * 130); continue; }
+      dropFolder(from);
+      throw new UserError(`${to} could not be changed (${e.code || e.message}).`, 'It may be open in another program, or the folder does not allow changes. Close that program and try again.');
+    }
+  }
+}
+
 export function writeJson(file, data, mode) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', mode ? { mode } : undefined);
-  fs.renameSync(tmp, file);
+  putInPlace(tmp, file);
 }
 
 export function writeText(file, text, mode) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, text, mode ? { mode } : undefined);
-  fs.renameSync(tmp, file);
+  putInPlace(tmp, file);
 }
 
 export function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
@@ -160,6 +174,21 @@ export function which(cmd, extraDirs = []) {
 
 export function isFile(p) { try { return fs.statSync(p).isFile(); } catch { return false; } }
 export function isDir(p) { try { return fs.statSync(p).isDirectory(); } catch { return false; } }
+
+/**
+ * Takes a work folder (or file) away. Windows holds a folder for a moment after a program that worked in it has ended, or
+ * while a virus scanner reads it; so this tries again for two seconds. What stays even then is a leftover in the temp
+ * folder: no reason to lose finished work. `must`: new files go to this place, so it really has to be gone.
+ */
+export function dropFolder(dir, { must = false } = {}) {
+  for (let i = 1; ; i++) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch (e) {
+      if (i > 5 && must) throw new UserError(`${dir} is still in use (${e.code || e.message}).`, 'Close the programs that show something from it and try again.');
+      if (i > 5) return false;
+      pause(i * 130);
+    }
+  }
+}
 
 /**
  * Run a program and capture output. Never uses a shell, so arguments need no quoting.

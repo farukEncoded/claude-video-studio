@@ -17,7 +17,7 @@ saved defaults, voice and captions in 31 languages, free music and photos, self-
   `start` (start, ideas) · `update` · `project` (new, build, check, render, clone) · `montage` · `voice` + `tts` · `revise` (set, undo,
   still, looks, review) · `words` · `clips` (transcript, clip, join, mix) · `edit` (caption) · `media` (probe, sheet, cut, export) ·
   `music` + `catalog` + `sounds` · `photos` · `library` (licences, open libraries) · `colors` · `context` · `doctor`, `setup`, `keys`, `config`.
-- `skills/video-studio/scripts/bootstrap.{ps1,sh}` — installs Node 22 + FFmpeg, then runs `studio.mjs setup`.
+- `skills/video-studio/scripts/bootstrap.{ps1,sh}` — gets a private Node.js if needed, then runs `studio.mjs setup`.
 - `install.{ps1,sh}` — one-line installer: copies the skill into the agent skill folders, then bootstraps.
 - `.claude-plugin/` — the repo is a one-plugin Claude Code marketplace (`video-studio@video-studio`).
 - `tests/` — `node --test` unit tests; `tests/real/first-video.mjs` makes a real video with an installed skill.

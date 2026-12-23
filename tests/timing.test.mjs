@@ -28,6 +28,29 @@ test('splitWords splits on spaces, and chunks unspaced scripts', () => {
   assert.equal(ja.join(''), '今日はとてもいい天気ですね。');
 });
 
+test('marks that stand alone stay with their word', () => {
+  assert.deepEqual(splitWords('Combien ça coûte ? « Trois euros » !'), ['Combien', 'ça', 'coûte\u00a0?', '«\u00a0Trois', 'euros\u00a0»\u00a0!']);
+  assert.deepEqual(splitWords('Sunny & Co – 10 % off'), ['Sunny', '&', 'Co\u00a0–', '10\u00a0%', 'off']);
+  assert.deepEqual(splitWords('¡ Hola ! 🔥'), ['¡\u00a0Hola\u00a0!\u00a0🔥']);
+  assert.deepEqual(splitWords('Bread ('), ['Bread\u00a0(']);
+  assert.deepEqual(splitWords('?'), ['?']);
+});
+
+test('a subtitle line becomes words with their own time, without its codes', () => {
+  const lines = wordsToLines([
+    { text: '<i>Warm bread every morning,</i> baked in Mill Street', start: 0.3, end: 1.9 },
+    { text: '{\\an8}Two euros', start: 2, end: 3 }, { text: 'today', start: 3, end: 3.4 }, { text: '<b></b>', start: 3.5, end: 4 },
+    { text: '今日はとてもいい天気ですね。', start: 5, end: 7 }, { text: 'コンピューター', start: 7, end: 8 },
+  ]);
+  const words = lines.flatMap((l) => l.words);
+  assert.equal(words.slice(0, 11).map((w) => w.text).join(' '), 'Warm bread every morning, baked in Mill Street Two euros today');
+  assert.equal(words[0].start, 0.3); assert.ok(Math.abs(words[7].end - 1.9) < 0.01); assert.equal(words[8].start, 2);
+  for (let i = 1; i < words.length; i++) assert.ok(words[i].start >= words[i - 1].end - 0.001, words[i].text);
+  assert.equal(words.slice(11, -1).map((w) => w.text).join(''), '今日はとてもいい天気ですね。'); assert.ok(words.length > 14);
+  assert.equal(words[words.length - 1].text, 'コンピューター', 'a word that was heard as one stays one');
+  assert.ok(captionGroups(lines).every((g) => g.words.length <= 9 && g.words.map((w) => w.text).join(' ').length <= 26));
+});
+
 test('wordTimes stays inside the line and in order', () => {
   const w = wordTimes('Hello there, how are you today?', 1, 3);
   assert.equal(w.length, 6);

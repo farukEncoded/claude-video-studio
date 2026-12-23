@@ -147,7 +147,10 @@ About 300 MB for the basics. You see the plan first. Settings, keys and private 
 videos in `~/Videos/video-studio` (or a folder you choose). Tools you already have are used, not changed.
 
 **What leaves your computer:** search words for music and photos go to the library's website; with an online voice, the
-script goes to Google or ElevenLabs; once a day it asks GitHub for the newest version number. Nothing else.
+script goes to Google or ElevenLabs; once a day it asks GitHub for the newest version number. Tools, fonts and voices are
+downloaded from their makers; HyperFrames' anonymous usage data is switched off. Your files stay with you.
+
+**What your videos do not tell:** phones write the place, date and phone model into every film. Finished videos are free of it.
 
 ## For developers
 

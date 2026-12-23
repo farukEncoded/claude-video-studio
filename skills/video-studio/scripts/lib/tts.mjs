@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import {
-  runCapture, printResult, say, UserError, round, readJson, writeJson, loadPreset, studioHome, isFile, SCRIPTS_DIR,
+  runCapture, printResult, say, UserError, round, readJson, writeJson, loadPreset, studioHome, isFile, SCRIPTS_DIR, dropFolder,
 } from './util.mjs';
 import { requireFfmpeg, hyperframes, findPython, toolEnv, findHyperframes } from './tools.mjs';
 import { getKey } from './env.mjs';
@@ -325,7 +325,7 @@ export async function speak(args) {
     lines: timedLines.map((l, i) => ({ i, scene: l.scene, text: l.text, start: l.start, end: l.end, words: l.words })),
   };
   writeJson(timingFile, timing);
-  try { fs.rmSync(work, { recursive: true, force: true }); } catch { /* ignore */ }
+  dropFolder(work);
   return { audio: outWav, timing: timingFile, duration, provider, voice, model, language: lang.code, lines: timedLines.length };
 }
 

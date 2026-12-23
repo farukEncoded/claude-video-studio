@@ -3,9 +3,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runCapture, printResult, say, UserError, round, slugify, expandHome, isFile, writeJson, loadPreset, fmtSeconds } from './util.mjs';
+import { runCapture, printResult, say, UserError, round, slugify, expandHome, isFile, writeJson, loadPreset, fmtSeconds, dropFolder } from './util.mjs';
 import { requireFfmpeg } from './tools.mjs';
-import { probe, exportVideo, fitFilter } from './media.mjs';
+import { probe, exportVideo, fitFilter, NO_TRACES } from './media.mjs';
 import { transcribe, readTranscriptWords } from './edit.mjs';
 import { wordsToLines } from './timing.mjs';
 import { effectiveDefaults } from './config.mjs';
@@ -56,7 +56,7 @@ export async function cmdTranscript(args) {
       words = readTranscriptWords(path.join(tmp, 'transcript.json'));
       fs.mkdirSync(path.dirname(base), { recursive: true });
       writeJson(`${base}.json`, words);
-    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    } finally { dropFolder(tmp); }
   }
   const lines = wordsToLines(words, { maxPause: 0.9, maxWords: 40 }).map((l) => ({ start: round(l.start, 2), end: round(l.end, 2), text: l.text }));
   fs.writeFileSync(`${base}.txt`, lines.map((l) => `[${l.start}-${l.end}] ${l.text}`).join('\n') + '\n');
@@ -94,7 +94,7 @@ export async function cmdClip(args) {
       files = x.results.map((o) => ({ platform: o.platform, file: o.file }));
     } else {
       const out = path.join(outDir, `${name}.mp4`);
-      const c = runCapture(ffmpeg, ['-y', '-v', 'error', '-ss', String(trim.start), '-t', String(trim.duration), '-i', input, '-c:v', 'libx264', '-crf', '17', '-preset', args.fast ? 'veryfast' : 'medium', '-pix_fmt', 'yuv420p', ...(p.hasAudio ? ['-c:a', 'aac', '-b:a', '192k'] : ['-an']), '-movflags', '+faststart', out], { timeout: 3600000 });
+      const c = runCapture(ffmpeg, ['-y', '-v', 'error', '-ss', String(trim.start), '-t', String(trim.duration), '-i', input, '-c:v', 'libx264', '-crf', '17', '-preset', args.fast ? 'veryfast' : 'medium', '-pix_fmt', 'yuv420p', ...(p.hasAudio ? ['-c:a', 'aac', '-b:a', '192k'] : ['-an']), ...NO_TRACES, '-movflags', '+faststart', out], { timeout: 3600000 });
       if (c.code !== 0) throw new UserError(`Could not cut the clip: ${c.stderr.trim().slice(-300)}`);
       files = [{ platform: null, file: out }];
     }
@@ -144,7 +144,7 @@ export async function cmdJoin(args) {
   if (inputs.includes(out)) throw new UserError('The output file is also one of the inputs.', 'Choose another name with --out');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   say(`> Joining ${inputs.length} videos at ${W}x${H}...`);
-  const r = runCapture(ffmpeg, ['-y', '-v', 'error', ...inputs.flatMap((f) => ['-i', f]), '-filter_complex', parts.join(';'), '-map', `[${v}]`, '-map', `[${a}]`, '-c:v', 'libx264', '-crf', '18', '-preset', args.fast ? 'veryfast' : 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out], { timeout: 7200000 });
+  const r = runCapture(ffmpeg, ['-y', '-v', 'error', ...inputs.flatMap((f) => ['-i', f]), '-filter_complex', parts.join(';'), '-map', `[${v}]`, '-map', `[${a}]`, '-c:v', 'libx264', '-crf', '18', '-preset', args.fast ? 'veryfast' : 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', ...NO_TRACES, '-movflags', '+faststart', out], { timeout: 7200000 });
   if (r.code !== 0) throw new UserError(`Could not join the videos: ${r.stderr.trim().slice(-400)}`);
   const q = probe(out);
   printResult({ file: out, size: `${W}x${H}`, duration: q.duration, expected: round(at, 2), parts: info.map((p) => ({ file: p.file, duration: p.duration, reframed: sameShape(p) ? 'no' : mode })) }, args.json,
@@ -174,7 +174,7 @@ export async function cmdMix(args) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   say(`> Adding ${path.basename(music)}${speech ? ' under the speech' : ''}...`);
   const r = runCapture(ffmpeg, ['-y', '-v', 'error', '-i', input, '-stream_loop', '-1', '-ss', String(Number(args.start) || 0), '-i', music, '-filter_complex', mixFilter({ seconds, speech, volume }),
-    '-map', '0:v:0', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', String(seconds), '-movflags', '+faststart', out], { timeout: 3600000 });
+    '-map', '0:v:0', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', String(seconds), ...NO_TRACES, '-movflags', '+faststart', out], { timeout: 3600000 });
   if (r.code !== 0) throw new UserError(`Could not add the music: ${r.stderr.trim().slice(-300)}`);
   printResult({ file: out, duration: probe(out).duration, under: speech ? 'speech' : 'nothing (music only)', volume, looped: m.duration - (Number(args.start) || 0) < seconds, next: `export "${out}" --platform reels` }, args.json,
     (x) => `Saved ${x.file} (${fmtSeconds(x.duration)}). Export it for the right loudness: studio.mjs ${x.next}`);

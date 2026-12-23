@@ -59,6 +59,18 @@ if (mp4) {
   const ex = studio('export', String(mp4), '--platform', 'feed,youtube', '--reframe', 'pad', '--fast');
   expect('two more sizes', ex.results?.length === 2, JSON.stringify(ex).slice(0, 300));
 }
+// A film as a phone writes it, with the place where it was made; and a subtitle file with a long word and a code in it.
+const phone = path.join(work, 'phone.mov'); const subs = path.join(work, 'subs.srt');
+const raw = (...args) => spawnSync(process.execPath, [path.join(skill, 'scripts', 'studio.mjs'), ...args], { encoding: 'utf8', timeout: 300000 });
+raw('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1080x1920:r=30:d=5', '-f', 'lavfi', '-i', 'sine=f=300:d=5', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-c:a', 'aac', '-metadata', 'location=+48.8584+002.2945/', '-metadata', 'comment=private note', phone);
+const told = (file) => (raw('ffprobe', '-v', 'error', '-show_entries', 'format_tags', '-of', 'json', String(file)).stdout.match(/48\.8584|private note/g) || []).length;
+expect('the phone film tells the place', told(phone) >= 2);
+const out = [studio('clip', phone, '--range', '0.5-3', '--fast').clips?.[0]?.files?.[0]?.file, studio('join', phone, phone, '--out', path.join(work, 'joined.mp4'), '--fast').file, studio('mix', phone, '--music', phone, '--replace', '--out', path.join(work, 'mixed.mp4')).file,
+  studio('cut-silence', phone, '--out', path.join(work, 'cut.mp4')).output, studio('export', phone, '--platform', 'reels', '--fast').results?.[0]?.file];
+expect('finished files do not', out.every((f) => f && fs.existsSync(f) && !told(f)), JSON.stringify(out.map((f) => [f, f && told(f)])));
+fs.writeFileSync(subs, '1\n00:00:00,300 --> 00:00:02,300\n<i>Warm bread every morning,</i>\nbaked in Mill Street\n\n2\n00:00:02,400 --> 00:00:04,600\n{\\an8}Geschwindigkeitsbegrenzung aufgehoben\n');
+const captions = studio('caption', phone, '--transcript', subs, '--out', work); const seen = captions.dir ? studio('review', captions.dir) : {}; keep(seen.sheet, 'captions.png');
+expect('captions from a subtitle file', captions.captions >= 4 && seen.errors === 0, JSON.stringify([captions.captions, seen.errors, seen.layout?.findings || seen]).slice(0, 1500));
 if (withVoice && mp4) {
   const heard = studio('transcript', String(mp4), '--lang', 'en');
   expect('it hears its own words', /bread/i.test(JSON.stringify(heard.lines)), JSON.stringify(heard.lines));

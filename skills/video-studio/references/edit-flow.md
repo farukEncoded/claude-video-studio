@@ -35,14 +35,15 @@ Retakes and slips need judgement: find them in the transcript and keep the good 
 ```
 studio caption <video> --lang <code> [--logo <png>] [--words 3] --json
 ```
-Listens on this computer (25 European languages, or about 99 with whisper; `--transcript subs.srt` uses existing
-subtitles). Read `<p>/transcript.json`, correct names and numbers without touching the times, then `studio caption <p>`
+Listens on this computer (25 European languages, or about 99 with whisper; `--transcript subs.srt` or `.vtt` uses
+existing subtitles). Read `<p>/transcript.json`, correct names and numbers without touching the times, then `studio caption <p>`
 → `studio review <p>` → `studio render <p>`. Colour: `studio set <p> accent=#FFD400`. Logo without captions:
 `studio set <p> captions=off`.
 
 ### Captions in another language
-Group the words into sentences (same `start` and `end`), translate each, spread the new words evenly over its time and
-save as `transcript.json` (keep the old one as `transcript.<lang>.json`). Set `language` in `project.json`; font and
+Translate sentence by sentence and save one entry per sentence as `transcript.json`:
+`[{ "text": "Pan caliente cada mañana", "start": 0.3, "end": 1.9 }]`; the words share its time by themselves (keep the old
+file as `transcript.<lang>.json`). Set `language` in `project.json`; font and
 direction follow. A new voice in that language is a new video: Create flow with the translated script.
 
 ### Join, intro, end card

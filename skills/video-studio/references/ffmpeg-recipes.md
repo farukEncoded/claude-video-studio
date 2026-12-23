@@ -4,8 +4,11 @@ Run through `studio ffmpeg ...` / `studio ffprobe ...` (finds the binary on ever
 write a new file. Delivery files still go through `studio export` for size and loudness. `ENC` below means:
 
 ```
--c:v libx264 -profile:v high -pix_fmt yuv420p -crf 18 -preset slow -c:a aac -b:a 160k -ar 48000 -movflags +faststart
+-c:v libx264 -profile:v high -pix_fmt yuv420p -crf 18 -preset slow -c:a aac -b:a 160k -ar 48000 -movflags +faststart -map_metadata -1
 ```
+
+`-map_metadata -1` takes out the place, date and phone model that phones write into every film. The `studio` commands do
+that by themselves; own commands with `-c copy` need it before the file goes online.
 
 ## Trim
 

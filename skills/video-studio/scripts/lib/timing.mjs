@@ -41,7 +41,14 @@ export function splitWords(text, { chunk = 4 } = {}) {
     if (cur.trim()) out.push(cur.trim());
     return out;
   }
-  return t.split(/\s+/).filter(Boolean);
+  // Marks that stand alone ("Combien ?", "« Bonjour »", "10 %") stay with their word.
+  const out = []; let open = '';
+  for (const w of t.split(/\s+/).filter(Boolean)) {
+    if (/^[«“„‹¿¡([]+$/.test(w)) open += `${w}\u00a0`;
+    else if (out.length && !open && /^[^\p{L}\p{N}@#&+=]+$/u.test(w)) out[out.length - 1] += `\u00a0${w}`;
+    else { out.push(open + w); open = ''; }
+  }
+  return open && out.length ? [...out.slice(0, -1), `${out[out.length - 1]}\u00a0${open.trim()}`] : out;
 }
 
 /** Spread words across [start, end] by character weight, with extra weight for pauses after punctuation. */
@@ -300,7 +307,10 @@ export function wordsToLines(words, { maxPause = 0.6, maxWords = 14 } = {}) {
     lines.push({ i: lines.length, scene: 'video', text: cur.map((w) => w.text).join(' '), start: cur[0].start, end: cur[cur.length - 1].end, words: cur });
     cur = [];
   };
-  const list = (words || []).filter((w) => w && String(w.text || '').trim() && Number.isFinite(Number(w.start)));
+  // A subtitle file, or a correction by hand, has several words in one entry: each gets its own share of the time.
+  const several = (t) => /\s/.test(t) || (UNSPACED.test(t) && [...t].length > 10);
+  const list = (words || []).filter((w) => w && Number.isFinite(Number(w.start))).map((w) => ({ ...w, text: String(w.text || '').replace(/<\/?[a-z][^>]*>|\{\\[^}]*\}/gi, '').trim() })).filter((w) => w.text)
+    .flatMap((w) => (several(w.text) ? wordTimes(w.text, Number(w.start), Math.max(Number(w.end) || 0, Number(w.start) + 0.05)) : [w]));
   for (let i = 0; i < list.length; i++) {
     const w = list[i];
     const start = round(Number(w.start), 3);

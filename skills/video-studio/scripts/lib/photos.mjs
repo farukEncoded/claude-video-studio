@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { UserError, printResult, say, readJson, writeJson, isFile, slugify, expandHome, runCapture } from './util.mjs';
+import { UserError, printResult, say, readJson, writeJson, isFile, slugify, expandHome, runCapture, dropFolder } from './util.mjs';
 import { requireFfmpeg, toolEnv } from './tools.mjs';
 import { effectiveDefaults } from './config.mjs';
 import { ALLOWED, licenseSet, describe, getJson, fetchFile, openverseUrl, openverseItemUrl, openverseQueries, commonsUrl, commonsRecords, commonsLicenseFilter, wordScore, writeCredits } from './library.mjs';
@@ -71,7 +71,7 @@ function toJpeg(buffer, out, maxSide = 2400) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const r = runCapture(ffmpeg, ['-y', '-v', 'error', '-i', tmp, '-vf', `scale='if(gt(iw,ih),min(${maxSide},iw),-2)':'if(gt(iw,ih),-2,min(${maxSide},ih))'`, '-frames:v', '1', '-q:v', '2', out], { timeout: 90000, env: toolEnv() });
     if (r.code !== 0 || !isFile(out)) throw new UserError('That picture could not be opened.', 'Pick another one.');
-  } finally { fs.rmSync(tmp, { force: true }); }
+  } finally { dropFolder(tmp); }
   return out;
 }
 
@@ -84,7 +84,7 @@ async function makeSheet(results, out) {
     const { pictureSheet } = await import('./revise.mjs');
     const cells = results.map((p, i) => ({ label: `${p.title.slice(0, 26)}`, images: files[i] ? [files[i]] : [] }));
     return await pictureSheet({ columns: cells, cellW: 420, cellH: 420, out, title: 'Photos', perRow: 4 });
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { dropFolder(tmp); }
 }
 
 const PEOPLE = 'The licence covers the photo, not the people or brands in it: for an ad, avoid recognisable faces and other companies\' logos.';

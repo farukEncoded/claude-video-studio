@@ -124,6 +124,9 @@ export async function cmdExport(args) {
     `${o.platform}: ${o.file}${o.loudness ? `  (${o.loudness.lufs} LUFS, peak ${o.loudness.truePeak} dBFS)` : ''}${o.reframed && o.reframed !== 'no' ? `  [reframed: ${o.reframed}; check nothing important is cut]` : ''}`).join('\n'));
 }
 
+/** Phones note in every film where it was made, with which phone and more. Finished files go to the public: without it. */
+export const NO_TRACES = ['-map_metadata', '-1'];
+
 /** args as for `export`; args.trim = { start, duration } exports only that part. */
 export async function exportVideo(args) {
   const [input] = args._;
@@ -177,7 +180,7 @@ export async function exportVideo(args) {
         : `loudnorm=I=${target.I}:TP=${target.TP}:LRA=${target.LRA}`;
       argv.push('-af', `${af},aresample=${enc.audio.rate}`, '-c:a', enc.audio.codec, '-b:a', enc.audio.bitrate, '-ar', String(enc.audio.rate));
     } else argv.push('-an');
-    argv.push('-movflags', '+faststart', out);
+    argv.push(...NO_TRACES, '-movflags', '+faststart', out);
     say(`> ${plat}: ${W}x${H} -> ${out}`);
     const r = runCapture(ffmpeg, argv, { timeout: 3600000 });
     if (r.code !== 0) throw new UserError(`Export for ${plat} failed: ${r.stderr.trim().slice(-500)}`);
@@ -210,7 +213,8 @@ export function cutPauses(args) {
   const kept = keep.reduce((s, k) => s + (k.end - k.start), 0);
   const plan = { input: p.file, duration: p.duration, silencesFound: silences.length, segments: keep.length, newDuration: round(kept, 2), removedSeconds: round(p.duration - kept, 2) };
   if (args.dryRun || keep.length === 0) return { ...plan, dryRun: true, keep };
-  const isVideo = p.kind === 'video';
+  const audio = { '.wav': 'pcm_s16le', '.mp3': 'libmp3lame', '.flac': 'flac', '.m4a': 'aac', '.aac': 'aac' };
+  const isVideo = p.kind === 'video' && !audio[path.extname(args.out || '').toLowerCase()];      // a sound file wanted from a video: only its sound
   const out = path.resolve(args.out || path.join(path.dirname(input), `${path.parse(input).name}_cut${isVideo ? '.mp4' : '.wav'}`));
   const parts = [];
   const labels = [];
@@ -224,8 +228,8 @@ export function cutPauses(args) {
   const graph = `${parts.join(';')};${labels.join('')}concat=n=${keep.length}:v=${isVideo ? 1 : 0}:a=1${isVideo ? '[v][a]' : '[a]'}`;
   const argv = ['-y', '-hide_banner', '-v', 'error', '-stats', '-i', input, ...filterArgs(ffmpeg, graph, os.tmpdir())];
   if (isVideo) argv.push('-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart');
-  else argv.push('-map', '[a]', '-c:a', out.endsWith('.wav') ? 'pcm_s16le' : 'aac', '-ar', '48000');
-  argv.push(out);
+  else argv.push('-map', '[a]', '-c:a', audio[path.extname(out).toLowerCase()] || 'aac', '-ar', '48000');
+  argv.push(...NO_TRACES, out);
   say(`> Cutting ${keep.length} segments (removing ${fmtSeconds(plan.removedSeconds)})...`);
   const r = runCapture(ffmpeg, argv, { timeout: 7200000 });
   if (r.code !== 0) throw new UserError(`Cut failed: ${r.stderr.trim().slice(-500)}`);

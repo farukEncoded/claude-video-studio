@@ -2,7 +2,7 @@
 // takes the person's own recording: cuts the pauses, hears where each script line is said, and wires it all in.
 import fs from 'node:fs';
 import path from 'node:path';
-import { UserError, printResult, say, writeJson, writeText, isFile, expandHome, round, loadPreset, runCapture } from './util.mjs';
+import { UserError, printResult, say, writeJson, writeText, isFile, expandHome, round, loadPreset, runCapture, dropFolder } from './util.mjs';
 import { requireFfmpeg, toolEnv } from './tools.mjs';
 import { probe, cutPauses } from './media.mjs';
 import { transcribe, readTranscriptWords } from './edit.mjs';
@@ -135,7 +135,7 @@ export async function cmdVoice(args) {
       try {
         await transcribe(tmp, out, { language: language.split('-')[0], model: args.model || (language.startsWith('en') ? null : lang.whisperModel), engine: args.engine });
         writeJson(wordsFile, readTranscriptWords(path.join(tmp, 'transcript.json')));
-      } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+      } finally { dropFolder(tmp); }
     } else if (!isFile(wordsFile)) throw new UserError('There is no recording in this project yet.', `studio.mjs voice "${dir}" --file <recording>`);
 
     const words = readTranscriptWords(wordsFile);

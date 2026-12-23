@@ -218,6 +218,7 @@ export function toolEnv(extra = {}) {
   }
   env.HYPERFRAMES_SKIP_SKILLS = env.HYPERFRAMES_SKIP_SKILLS || '1';
   env.HYPERFRAMES_NO_UPDATE_CHECK = env.HYPERFRAMES_NO_UPDATE_CHECK || '1';
+  env.HYPERFRAMES_NO_TELEMETRY = env.HYPERFRAMES_NO_TELEMETRY || '1';      // its anonymous usage data; the README promises that nothing is sent
   const pathKey = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
   env[pathKey] = [...new Set(dirs), env[pathKey] || ''].join(path.delimiter);
   return { ...env, ...extra };
