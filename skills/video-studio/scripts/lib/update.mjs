@@ -214,8 +214,10 @@ export async function replaceCopy(info, version, dir) {
     say(`> Downloading ${info.name} ${version}...`);
     const src = await downloadRelease(info, version, tmp);
     const next = testRelease(src, info);
-    const backup = path.join(studioHome(), 'backup', info.version);
-    fs.rmSync(path.join(studioHome(), 'backup'), { recursive: true, force: true });
+    // The same version once more (it seemed broken): the kept earlier version stays the one to go back to.
+    const again = next.version === info.version;
+    const backup = again ? path.join(tmp, 'before') : path.join(studioHome(), 'backup', info.version);
+    if (!again) fs.rmSync(path.join(studioHome(), 'backup'), { recursive: true, force: true });
     syncDir(dir, backup);
     say('> Replacing the skill files (settings and keys stay as they are)...');
     let r;
@@ -223,8 +225,8 @@ export async function replaceCopy(info, version, dir) {
       syncDir(backup, dir);
       throw new UserError(`Could not replace the files (${e.message}). The old version was put back.`, 'Close other Claude sessions that use this skill and try again.');
     }
-    patchState({ backup: { version: info.version, dir: backup, at: new Date().toISOString() } });
-    return { version: next.version, files: r.written, removed: r.removed, backup };
+    if (!again) patchState({ backup: { version: info.version, dir: backup, at: new Date().toISOString() } });
+    return { version: next.version, files: r.written, removed: r.removed, ...(again ? {} : { backup }) };
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
@@ -237,6 +239,12 @@ export async function cmdVersion(args) {
     (r) => `${r.name} ${r.version} (${METHOD_LABEL[r.installedAs]}) at ${r.dir}`);
 }
 
+/** The earlier version that was kept, if there is one. */
+function earlier(current) {
+  const b = readState().backup;
+  return b && b.version !== current && isDir(b.dir) ? b : null;
+}
+
 export async function cmdUpdate(args) {
   const info = skillInfo();
   const how = installMethod();
@@ -247,8 +255,8 @@ export async function cmdUpdate(args) {
     return printResult({ ok: true, remindInDays: days }, args.json, (r) => `OK, I will ask again in ${r.remindInDays} days.`);
   }
   if (args.undo) {
-    const b = readState().backup;
-    if (!b || !isDir(b.dir)) throw new UserError('There is no earlier version to go back to.', 'Only updates of a copied skill folder keep one.');
+    const b = earlier(info.version);
+    if (!b) throw new UserError('There is no earlier version to go back to.', 'Only updates of a copied skill folder keep one.');
     if (how.method !== 'copy') throw new UserError(`This copy is managed by ${METHOD_LABEL[how.method]}, so it cannot be rolled back here.`);
     if (!args.yes) return printResult({ dryRun: true, installed: info.version, goBackTo: b.version }, args.json, (r) => `This would go back from ${r.installed} to ${r.goBackTo}. Add --yes to do it.`);
     const keep = fs.mkdtempSync(path.join(os.tmpdir(), `${info.name}-undo-`));
@@ -302,7 +310,7 @@ export async function cmdUpdate(args) {
     detail = { version: latest.version };
   }
   patchState({ update: { latest: latest.version, notes: latest.notes, checkedAt: new Date().toISOString() } });
-  printResult({ ok: true, ...base, changed: true, ...detail, after: plan.after, undo: how.method === 'copy' ? 'update --undo --yes' : null }, args.json, (r) => [
-    `Updated ${info.name}: ${r.installed} -> ${r.version}. ${r.keeps}`, ...r.notes.map((n) => `  - ${n}`), r.after,
+  printResult({ ok: true, ...base, changed: true, ...detail, after: plan.after, undo: how.method === 'copy' && earlier(detail.version) ? 'update --undo --yes' : null }, args.json, (r) => [
+    r.version === r.installed ? `Downloaded ${info.name} ${r.version} fresh. ${r.keeps}` : `Updated ${info.name}: ${r.installed} -> ${r.version}. ${r.keeps}`, ...r.notes.map((n) => `  - ${n}`), r.after,
   ].join('\n'));
 }

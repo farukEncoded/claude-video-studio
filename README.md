@@ -101,7 +101,7 @@ In Claude: **Plugins** (or **Customize → Skills**) → **Add → Upload**. See
 
 <details><summary><b>Other agents</b></summary>
 
-`npx skills add farukEncoded/claude-video-studio` ([skills CLI](https://github.com/vercel-labs/skills)), or copy
+`npx skills add farukEncoded/claude-video-studio -g` ([skills CLI](https://github.com/vercel-labs/skills), needs Node.js 22.20), or copy
 `skills/video-studio` into your agent's skills folder. It is a plain `SKILL.md` with scripts.
 </details>
 

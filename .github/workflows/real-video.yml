@@ -76,3 +76,31 @@ jobs:
           npm install -g hyperframes@latest --no-fund --no-audit
           bash install.sh
           node tests/real/first-video.mjs "$HOME/.claude/skills/video-studio" "$RUNNER_TEMP/videos"
+
+  other-ways:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: From GitHub with the skills command line tool, then its update
+        env:
+          DISABLE_TELEMETRY: '1'
+        run: |
+          npx -y skills add "$GITHUB_REPOSITORY" --skill video-studio -g -a claude-code -y
+          ls -la "$HOME/.claude/skills" "$HOME/.agents/skills" || true
+          node "$HOME/.claude/skills/video-studio/scripts/studio.mjs" version --json
+          node "$HOME/.claude/skills/video-studio/scripts/studio.mjs" update --fresh --yes --json
+          node "$HOME/.claude/skills/video-studio/scripts/studio.mjs" start --json | head -c 1200
+      - name: From GitHub as a Claude Code plugin, then its update
+        run: |
+          rm -rf "$HOME/.claude" "$HOME/.agents"
+          npm install -g @anthropic-ai/claude-code --no-fund --no-audit
+          claude plugin install video-studio --marketplace "$GITHUB_REPOSITORY"
+          s=$(find "$HOME/.claude/plugins/cache" -path '*/scripts/studio.mjs' | head -1)
+          node "$s" version --json | tee version.json
+          grep -q '"installedAs": "plugin"' version.json
+          node "$s" update --fresh --yes --json
+          node "$(find "$HOME/.claude/plugins/cache" -path '*/scripts/studio.mjs' | head -1)" version --json
