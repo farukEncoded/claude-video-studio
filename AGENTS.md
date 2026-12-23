@@ -20,10 +20,11 @@ saved defaults, voice and captions in 31 languages, free music and photos, self-
 - `skills/video-studio/scripts/bootstrap.{ps1,sh}` — gets a private Node.js if needed, then runs `studio.mjs setup`.
 - `install.{ps1,sh}` — one-line installer: copies the skill into the agent skill folders, then bootstraps.
 - `.claude-plugin/` — the repo is a one-plugin Claude Code marketplace (`video-studio@video-studio`).
-- `tests/` — `node --test` unit tests; `tests/real/first-video.mjs` makes a real video with an installed skill.
+- `tests/` — `node --test` unit tests; `tests/real/first-video.mjs` makes a real video with an installed skill,
+  `tests/real/cloud/` does it in a stand-in for Claude's cloud (Docker, a filtering proxy).
 - `tools/` — `pack.mjs` (release ZIP), `music-picks.mjs`. `docs/` — tool study, pictures for the README.
 - `.github/workflows/` — `ci.yml` (unit tests on 3 OSes), `real-video.yml` (installer + real video on clean machines),
-  `release.yml` (tag `vX.Y.Z` → release with `video-studio.zip`).
+  `cloud.yml` (the stand-in for the cloud), `release.yml` (tag `vX.Y.Z` → release with `video-studio.zip`).
 
 ## Commands
 - Tests: `node --test "tests/*.test.mjs"` (a bare folder argument fails on Node 22)
@@ -32,6 +33,7 @@ saved defaults, voice and captions in 31 languages, free music and photos, self-
 - Doctor: `node skills/video-studio/scripts/studio.mjs doctor` · all commands: `… studio.mjs help`
 - A real video, start to finish (needs the video tools): `node tests/real/first-video.mjs skills/video-studio <work folder> [--voice]`
 - Release: raise `version.json`, `plugin.json` and `CHANGELOG.md` together, then tag (see CONTRIBUTING.md)
+- After adding or removing a skill file: `node tools/pack.mjs --list` (writes `files.txt`, which cloud installs read)
 - Try things without touching your own settings: set `VIDEO_STUDIO_HOME` to an empty folder
 
 ## Conventions

@@ -1,24 +1,27 @@
 # State — claude-video-studio
-Updated: 2026-12-07 19:35 by claude-desktop/opus-5.5
-Active: claude-desktop/opus-5.6 on T-003 + T-004 since 2026-12-23 18:08
+Updated: 2026-12-24 02:29 by claude-desktop/opus-5.6
+Active: none
 ## Goal
-Open-source, GitHub-hosted `video-studio` skill: interactive create/edit video flow with presets, languages, keys
-and a one-command toolchain installer.
+Open-source `video-studio` skill: a guided flow to make and change videos, with presets, 31 languages, free media, self-update
+and an install that starts with one line said to Claude.
 ## Status
-- done: T-001 v0.1.0, public at https://github.com/farukEncoded/claude-video-studio; CI green on 3 OSes.
-- done: T-002 free music and sound effects (Openverse) in the create flow, v0.2.0; pushed, CI green on 3 OSes.
+- done: T-001 v0.1.0, T-002 v0.2.0, T-003 v0.3.0 and v0.3.1 (released with `video-studio.zip`)
+- done: T-004 second skill `website-studio` v0.1.0 and the showcase, in its own repo (sibling folder claude-website-studio)
+- tested: 117 unit tests; a whole video on clean Windows, macOS and Linux machines, also without Node.js; a stand-in for Claude's cloud;
+  update from the published 0.3.0, plugin install and the installer lines against GitHub
+- not tested: a live cloud session, the ZIP on claude.ai, Gemini and ElevenLabs with real keys; sounds were measured, not heard
 ## Next
-1. Try `/plugin marketplace add farukEncoded/claude-video-studio` + `/plugin install video-studio@video-studio`
-   and `npx skills add` on a machine where changing Claude settings is fine.
-2. Test with HyperFrames 0.10.x (latest 0.10.19; tested with 0.9.72; setup installs @latest).
-3. Fresh-machine test of `install.ps1` / `install.sh` (no Node, no FFmpeg), ideally a VM or CI job.
-4. Test Gemini and ElevenLabs voices and key validation with real keys.
-5. Optional: exact word timing for Kokoro/Gemini voice via ASR alignment (captions now use script timing).
+1. A live cloud session of Claude Code: install line of INSTALL.md, one video; then tick it here and in the changelog
+2. Gemini and ElevenLabs voices and the key check with real keys
+3. Someone listens to the built-in sounds and the mix; native speakers read the Spanish, Bengali and Arabic texts
+4. FFmpeg for Intel Macs: ffmpeg.martin-riedl.de stops its release builds for them in January 2027; find another signed source
+5. HyperFrames 0.10.x as the pinned version once Node.js 22.19 is common (the weekly job `newest-hyperframes` passes)
+6. Optional: exact word timing for AI voices by listening to them (captions now use the script timing)
 ## Blockers / open questions
-- Whether to wire a HeyGen sign-in (T-001 goal mentioned it); not built.
+- Whether to wire a HeyGen sign-in (T-001 mentioned it); not built
 ## Key paths & commands
 - Skill: skills/video-studio/ (SKILL.md, references/, presets/, templates/, scripts/studio.mjs + lib/)
-- Tests: node --test "tests/*.test.mjs" · Plugin check: claude plugin validate .
-- CLI: node skills/video-studio/scripts/studio.mjs help · doctor --fresh --json · music search "<mood>" --json
-- Installers: install.ps1 (-PlanOnly -SkillOnly -Full -Target) · install.sh (--plan --skill-only --full --target)
+- Tests: node --test "tests/*.test.mjs" · real video: node tests/real/first-video.mjs skills/video-studio <empty folder> [--voice]
+- Cloud stand-in: tests/real/cloud/run.sh (needs Docker; cloud.yml runs it) · Plugin check: claude plugin validate .
+- After adding or removing a skill file: node tools/pack.mjs --list · Release: version.json, plugin.json, CHANGELOG, then tag vX.Y.Z
 - Test isolation: VIDEO_STUDIO_HOME=<temp dir>, HYPERFRAMES_NO_UPDATE_CHECK=1, CI=1 (no warm-check helper)

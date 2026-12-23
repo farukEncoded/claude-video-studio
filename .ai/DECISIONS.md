@@ -21,6 +21,10 @@ Active index:
 - D-018 Sound effects are generated on the computer, off by default (on for intros)
 - D-019 `voice` and `review` are single steps; the check report shows only what applies
 - D-020 CI installs the skill on clean machines and makes a real video
+- D-021 A private Node.js first; signed FFmpeg for Macs without Homebrew
+- D-022 Finished files carry no place, phone or notes; HyperFrames usage data is off
+- D-023 Cloud sessions: files one by one, projects in the repository, blocked addresses named, a stand-in to test
+- D-024 The installed Chrome renders when HyperFrames' own cannot be downloaded; "ready" means tried
 
 ## D-001 One skill `video-studio` — active
 2026-12-07 · claude-desktop/opus-5.5 · task: T-001
@@ -176,3 +180,29 @@ Why: these were 3-5 manual steps with JSON edits, the main place where a session
 Decision: `real-video.yml` runs the real installer and `tests/real/first-video.mjs` on Windows, macOS and Linux for changes to the
 skill and once a week; the newest HyperFrames is tried separately and may fail.
 Why: unit tests never showed whether a newcomer gets a finished MP4.
+
+## D-021 A private Node.js first, no Homebrew needed on Macs — active
+2026-12-24 · claude-desktop/opus-5.6 · depends on: D-003 · task: T-003
+Decision: `bootstrap` puts a checksum-verified Node.js into `~/.video-studio/node`; winget and Homebrew are only the way out. Macs
+without Homebrew get signed FFmpeg builds from ffmpeg.martin-riedl.de. A too old `node` hands over to a newer one by itself (`restart`).
+Why: package managers ask for passwords or are missing, and an open Claude session does not see a new PATH.
+Rejected: evermeet.cx builds (Intel only), asking people to install Homebrew.
+
+## D-022 Finished files do not tell where they were filmed — active
+2026-12-24 · claude-desktop/opus-5.6 · task: T-003
+Decision: everything `studio` cuts, joins, mixes, captions or exports loses place, phone model, dates and notes; HyperFrames' usage data is
+switched off. Why: phones write the address of a home into every film, and FFmpeg copies it along.
+
+## D-023 Cloud sessions are a place of their own — active
+2026-12-24 · claude-desktop/opus-5.6 · depends on: D-010 · task: T-003
+Decision: where GitHub's archives are refused, installer and updater fetch the files one by one from `files.txt`; new projects go into the
+repository; `net.mjs` says in plain words which address is blocked and how to allow it. `tests/real/cloud/` is a stand-in (Ubuntu whose
+only way out is a filtering proxy, addresses after the documentation), run by `cloud.yml`.
+Why: "fetch failed" helps nobody, and a cloud computer is taken away afterwards. Not proven in a live session yet.
+
+## D-024 A second choice for the render browser, and "ready" means tried — active
+2026-12-24 · claude-desktop/opus-5.6 · depends on: D-002, D-023 · task: T-003
+Decision: when HyperFrames cannot download its small browser, setup stores the installed Chrome as `tools.browser` and every render uses it.
+The free voice counts as ready only after it has spoken a sentence. Behind a proxy Node.js must be 22.21 or 24.5.
+Why: a stand-in session said "READY" although nothing could be rendered or spoken. Rejected: always the installed Chrome (slower, and it
+changes with every update of the browser).

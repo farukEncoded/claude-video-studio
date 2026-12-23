@@ -4,3 +4,5 @@
 2026-12-07 19:35 | claude-desktop/opus-5.5 | - | T-002 | free music/sfx search and download (Openverse) in the create flow, v0.2.0
 2026-12-07 19:52 | claude-desktop/opus-5.5 | - | T-002 | pushed v0.2.0 to GitHub; CI green on 3 OSes
 2026-12-23 21:10 | claude-desktop/opus-5.6 | - | T-003 | v0.3.0: six looks, self-update, quick changes, photo videos, clips, voice, review, INSTALL.md
+2026-12-24 02:29 | claude-desktop/opus-5.6 | - | T-003 | v0.3.1 released: privacy, cloud sessions, proxies, second browser, easier setup
+2026-12-24 02:29 | claude-desktop/opus-5.6 | - | T-004 | website-studio v0.1.0 released in its own repo, showcase live

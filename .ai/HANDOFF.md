@@ -1,25 +1,18 @@
-# Handoff — 2026-12-07 19:35 from claude-desktop/opus-5.5 (none) → next: anyone
-Task: T-002   Result: done (v0.2.0, pushed; CI green on ubuntu, macos, windows)
+# Handoff — 2026-12-24 02:29 from claude-desktop/opus-5.6 (none) → next: anyone
+Task: T-003, T-004   Result: done (v0.3.1 released; website-studio v0.1.0 released, showcase live)
 Did:
-- Free music from the internet in the create flow: `studio music search "<mood genre>" [--project p]
-  [--length s] [--sfx] [--license free|credit|sharealike]` (Openverse: Jamendo, ccMixter, Wikimedia for music,
-  Freesound for sfx; never NC/ND) and `studio music get <id> --project p [--start s] [--as sfx --at scene]`
-  (downloads, checks real audio, FLAC -> MP3, sets music.file / sfx, writes CREDITS.md). `--out` for edits.
-- Flow: Round B music option "Find free music for me (Recommended)", new "Pick a track" question payload,
-  SKILL.md step 9, voice-music-captions.md section, qc-checklist credit line, edit-flow recipe.
-- Tests: tests/music.test.mjs (pure functions + CLI errors, no network); 40/40 pass. Plugin version 0.2.0,
-  CHANGELOG, README, AGENTS.md, D-009, T-002.
+- 0.3.0: six looks, self-update, quick changes with undo, photo videos, clips, own voice, review on one sheet, INSTALL.md.
+- 0.3.1: no hidden place data in finished files, .srt/.vtt captions, choose what stays visible of a photo, private Node.js, proxies,
+  Claude's cloud sessions, the installed Chrome as second choice for rendering, "voice ready" only after it has spoken.
 Next:
-- Pushing to the public repo needs the user's go-ahead each time.
-- See STATE Next for plugin-install, HyperFrames 0.10.x and clean-machine tests.
+- Nothing is open. For what nobody tried yet see STATE.
 Watch out:
-- Openverse anonymous rate limits exist; search tries at most ~5 queries and stops once 6 tracks fit.
-- CC0 music is mostly Wikimedia (often classical or .ogg); Jamendo tracks are CC BY, so the credit line matters.
-- The extension of a downloaded file follows its real type (.mp3/.ogg/.wav/.m4a); use the returned `file`.
-- Run tests with `node --test "tests/*.test.mjs"`.
-- Backslashes in node heredoc commands get collapsed by the tool layer; build them with String.fromCharCode(92)
-  or use the Write/Edit tools.
-- `hyperframes check` warm-check helper idles 300 s and locks the folder on Windows; set CI=1 in tests.
-- An empty `C:\scratchpad\sh-skills2\video-studio` from an earlier test may still exist; the user was asked to
-  delete it.
-Files touched: see .ai/tasks/T-002.md.
+- `macos-latest` machines on GitHub are scarce: a job that ends "cancelled" after about 20 minutes without a log never got one.
+- `hyperframes render` insists on its own small Chrome unless HYPERFRAMES_BROWSER_PATH is set; `check` takes any Chrome. Setup writes
+  `tools.browser` when the small one cannot be downloaded, and `toolEnv` passes it on.
+- Behind a proxy Node.js 24.0 to 24.4 follows it for fetch only: `canUseProxy` and both bootstraps ask for 22.21 or 24.5.
+- `net.mjs`, `update.mjs` and the installers exist in both studios on purpose (D-014). Change them in both repositories.
+- The updater reads version.json and CHANGELOG.md from main (the first six bullets are shown): raise the version only with the tag.
+- tests/real/first-video.mjs needs an empty folder; `hyperframes check` locks its folder on Windows for a while, set CI=1 in tests.
+- Openverse has a daily limit without an account; the shipped music list and Wikimedia Commons still answer.
+Files touched: see git log.
