@@ -268,9 +268,9 @@ export function loadPreset(name) {
   return readJson(path.join(SKILL_DIR, 'presets', `${name}.json`));
 }
 
-/** Companies and cloud sessions often reach the internet through a proxy. Node only follows HTTPS_PROXY when it is told so at its start, from 22.21 and 24.0 on. */
+/** Companies and cloud sessions often reach the internet through a proxy. Node only follows HTTPS_PROXY when it is told so at its start, from 22.21 and 24.5 on (24.0 to 24.4 do it for fetch alone, and HyperFrames uses more than that). */
 export const proxyOf = (env = process.env) => env.HTTPS_PROXY || env.https_proxy || env.HTTP_PROXY || env.http_proxy || null;
-export const canUseProxy = (version = process.versions.node) => versionAtLeast(version, '24.0.0') || (/^22\./.test(version) && versionAtLeast(version, '22.21.0'));
+export const canUseProxy = (version = process.versions.node) => versionAtLeast(version, '24.5.0') || (/^22\./.test(version) && versionAtLeast(version, '22.21.0'));
 /** The environment for starting the same command once more with the proxy in use, or null when that is not needed. This computer itself is never asked through the proxy. */
 export function proxyEnv(env = process.env, version = process.versions.node) {
   if (!proxyOf(env) || env.NODE_USE_ENV_PROXY || !canUseProxy(version)) return null;

@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import {
   runCapture, printResult, say, UserError, round, readJson, writeJson, loadPreset, studioHome, isFile, SCRIPTS_DIR, dropFolder,
 } from './util.mjs';
-import { requireFfmpeg, hyperframes, findPython, toolEnv, findHyperframes } from './tools.mjs';
+import { farAway, requireFfmpeg, hyperframes, findPython, toolEnv, findHyperframes, voiceFiles } from './tools.mjs';
 import { getKey } from './env.mjs';
 import { probe, wavFromPcm16 } from './media.mjs';
 import { noAnswer } from './net.mjs';
@@ -83,7 +83,9 @@ async function kokoroLines(lines, opts, work) {
   const speakOne = async (i) => {
     show(i);
     const r = await hyperframes(['tts', lines[i].text, '-v', opts.voice, ...a, '-o', raw[i]], { env, timeout: 600000 });
-    if (r.code !== 0 || !isFile(raw[i])) throw new UserError(`Kokoro failed on line ${i + 1}: ${(r.stderr || r.stdout).trim().slice(-400)}`);
+    if (r.code === 0 && isFile(raw[i])) return;
+    const far = voiceFiles() ? null : await farAway('voice');
+    throw far ? new UserError(`The free voice could not be loaded: ${far.why}.`, `${far.fix} Until then: a Gemini voice (studio.mjs keys status), a recording of their own, or no voice.`) : new UserError(`Kokoro failed on line ${i + 1}: ${(r.stderr || r.stdout).trim().slice(-400)}`);
   };
   // Loading the voice takes longer than speaking, so all lines share one load. HyperFrames speaks the first line on
   // a new computer (it downloads and checks the voice files) and any line the shared run could not do.
@@ -94,13 +96,6 @@ async function kokoroLines(lines, opts, work) {
   for (const i of rest) if (!isFile(raw[i])) await speakOne(i);
   lines.forEach((_, i) => trimSilence(ffmpeg, raw[i], files[i]));
   return files;
-}
-
-/** The Kokoro files HyperFrames has downloaded, or null. */
-function voiceFiles() {
-  const base = path.join(process.env.HYPERFRAMES_CACHE_DIR || path.join(os.homedir(), '.cache', 'hyperframes'), 'tts');
-  const model = path.join(base, 'models', 'kokoro-v1.0.onnx'); const voices = path.join(base, 'voices', 'voices-v1.0.bin');
-  return isFile(model) && isFile(voices) ? { model, voices } : null;
 }
 
 /** Speak many lines in one Python run. A failure is not an error here: missing files are spoken one by one afterwards. */

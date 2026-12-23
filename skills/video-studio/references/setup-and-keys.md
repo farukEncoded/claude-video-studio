@@ -103,7 +103,7 @@ chat, don't repeat it; suggest replacing it, and use the window.
 | "Node.js is too old" | `scripts/bootstrap.ps1` / `bootstrap.sh` |
 | "node" is unknown right after installing it | programs that were open keep the old search path: write the full path the script printed instead of `node`; after a restart of the app plain `node` works |
 | HyperFrames "needs Node.js 22.19" | an installed 0.10+ with an older Node: `studio setup --yes` adds the tested version as a private copy |
-| Browser missing | `studio hf browser ensure --force` |
+| Browser missing | `studio setup --only chrome --yes`: gets the small one for rendering, or uses the installed Chrome when that cannot be downloaded |
 | Rendering is slow | `--quality draft` while trying; close other browsers; 4K footage is scaled to 1920 px for captions |
 | Kokoro does not install | needs Python 3.10–3.13: install 3.12, then `studio setup --with voice --yes` |
 | Gemini "429" or quota | free-tier limit; it retries and changes model by itself. Wait a minute |
@@ -111,6 +111,6 @@ chat, don't repeat it; suggest replacing it, and use the window.
 | Music or photo search says the limit is reached | Openverse's daily limit without an account; the built-in music list still works |
 | Windows: "the folder is in use" | a check helper waits up to 5 minutes for the next check; it ends by itself |
 | Linux: FFmpeg asks for a password | a private copy is used instead, or `sudo apt install ffmpeg` |
-| Company proxy | `HTTPS_PROXY` is used by itself with Node.js 22.21 or newer (24 too). An older one cannot: `scripts/bootstrap.ps1` / `bootstrap.sh` gets a private copy, and every command then finds it |
+| Company proxy | `HTTPS_PROXY` is used by itself with Node.js 22.21 or 24.5 and newer. An older one cannot: `scripts/bootstrap.ps1` / `bootstrap.sh` gets a private copy, and every command then finds it |
 | "The network settings here do not allow …" | In the cloud: **In the cloud** above. In a company: whoever looks after the network |
 | Something in the skill itself is broken | `studio update --fresh --yes`, then `studio start --fresh` |

@@ -25,12 +25,12 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-# Behind a proxy (companies, cloud sessions) Node.js must be 22.21 or newer: older ones cannot use one.
+# Behind a proxy (companies, cloud sessions) Node.js must be 22.21 or 24.5: older ones cannot use one, or only for some downloads.
 NEED="22+"
-[ -z "${HTTPS_PROXY:-}${https_proxy:-}${HTTP_PROXY:-}${http_proxy:-}" ] || NEED="22.21+"
+[ -z "${HTTPS_PROXY:-}${https_proxy:-}${HTTP_PROXY:-}${http_proxy:-}" ] || NEED="22.21+ or 24.5+"
 node_fits() {
   command -v node >/dev/null 2>&1 || return 1
-  NEED="$NEED" node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(process.env.NEED === "22+" ? (a > 21 ? 0 : 1) : a > 23 || (a === 22 && b > 20) ? 0 : 1)' 2>/dev/null
+  NEED="$NEED" node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(process.env.NEED === "22+" ? (a > 21 ? 0 : 1) : a > 24 || (a === 24 && b > 4) || (a === 22 && b > 20) ? 0 : 1)' 2>/dev/null
 }
 
 fetch() {

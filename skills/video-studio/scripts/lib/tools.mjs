@@ -201,14 +201,30 @@ export function findWhisper() {
   ]);
 }
 
-const MODELS = 'https://huggingface.co';
-/** Speech recognition fetches its models from Hugging Face. Where the network does not allow that: { why, fix }, else null. */
-export async function modelsBlocked() {
-  try { await fetch(MODELS, { method: 'HEAD', signal: AbortSignal.timeout(20000) }); return null; } catch (e) {
-    const w = whyNot(MODELS, e);
-    return w.blocked ? { why: `the models for speech recognition come from huggingface.co, and ${w.why}`, fix: `${w.fix} Add *.hf.co the same way: the files themselves lie there.` } : null;
-  }
+/** Where the tools we start get their big files from. When a download of theirs fails, `farAway` says why in plain words. */
+const SOURCES = {
+  models: { url: 'https://huggingface.co', what: 'the models for speech recognition come from huggingface.co', more: ' Add *.hf.co the same way: the files themselves lie there.' },
+  voice: { url: 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin', what: 'the free voice comes from github.com', more: '' },
+  browser: { url: 'https://storage.googleapis.com', what: 'the browser for rendering comes from storage.googleapis.com', more: '' },
+};
+/** { why, fix } when the address of one of these sources does not answer here, else null. */
+export async function farAway(id) {
+  const { url, what, more } = SOURCES[id];
+  try {
+    const r = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(20000) });
+    return r.status === 403 || r.status === 407 ? { why: `${what}, which refuses it here (${r.status})`, fix: 'This network or this session may not fetch it. It works on a computer with a normal connection.' } : null;
+  } catch (e) { const w = whyNot(url, e); return { why: `${what}, and ${w.why}`, fix: `${w.fix}${w.blocked ? more : ''}` }; }
 }
+
+/** The Kokoro files that HyperFrames downloads the first time it speaks, or null. */
+export function voiceFiles() {
+  const base = path.join(process.env.HYPERFRAMES_CACHE_DIR || path.join(os.homedir(), '.cache', 'hyperframes'), 'tts');
+  const model = path.join(base, 'models', 'kokoro-v1.0.onnx'); const voices = path.join(base, 'voices', 'voices-v1.0.bin');
+  return isFile(model) && isFile(voices) ? { model, voices } : null;
+}
+
+/** Can HyperFrames render with this browser? Any Chrome will do for its checks, but for rendering it downloads its own small one unless it is told to use another. */
+export const rendersWith = (bin, env) => Boolean(env.HYPERFRAMES_BROWSER_PATH) || /^chrome-headless-shell/i.test(path.basename(bin)) || (process.platform === 'linux' && process.arch === 'arm64');
 
 /** Environment for every tool we start: tool paths, keys from ~/.video-studio/.env, no surprise skill installs. */
 export function toolEnv(extra = {}) {
@@ -223,6 +239,7 @@ export function toolEnv(extra = {}) {
   if (py && isFile(py)) env.HYPERFRAMES_PYTHON = py;
   const whisper = findWhisper();
   if (whisper) env.HYPERFRAMES_WHISPER_PATH = whisper;
+  if (!env.HYPERFRAMES_BROWSER_PATH && cfg.browser && isFile(cfg.browser)) env.HYPERFRAMES_BROWSER_PATH = cfg.browser;      // setup chose it because HyperFrames' own could not be downloaded
   for (const name of Object.keys(KEY_SPECS)) {
     if (!env[name]) { const { value } = getKey(name); if (value) env[name] = value; }
   }

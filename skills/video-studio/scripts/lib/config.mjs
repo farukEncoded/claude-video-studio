@@ -88,7 +88,7 @@ export async function cmdConfig(args) {
       return printResult({ ok: true, reset: key ? normalizeKey(key) : 'all' }, args.json, (r) => `Reset ${r.reset} to the shipped default.`);
     }
     case 'set-tool': {
-      if (!key || !rest[0]) throw new UserError('Usage: config set-tool <ffmpeg|ffprobe|python|whisper> <path>');
+      if (!key || !rest[0]) throw new UserError('Usage: config set-tool <ffmpeg|ffprobe|python|whisper|browser> <path>');
       cfg.tools = { ...(cfg.tools || {}), [key]: rest.join(' ') };
       writeConfig(cfg);
       return printResult({ ok: true, tool: key, path: cfg.tools[key] }, args.json);

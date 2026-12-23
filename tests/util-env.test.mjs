@@ -18,15 +18,15 @@ test('parseArgs: positionals, booleans, arrays, --no-x, values that look negativ
 });
 
 test('a company proxy is used where Node.js can, and never for this computer itself', () => {
-  assert.equal(canUseProxy('22.15.0'), false); assert.equal(canUseProxy('22.21.0'), true); assert.equal(canUseProxy('23.9.0'), false); assert.equal(canUseProxy('24.1.0'), true);
-  assert.equal(proxyEnv({}, '24.1.0'), null); assert.equal(proxyEnv({ HTTPS_PROXY: 'http://p:1' }, '22.15.0'), null);
-  const e = proxyEnv({ HTTPS_PROXY: 'http://p:1', NO_PROXY: 'intern' }, '24.1.0'); assert.equal(e.NODE_USE_ENV_PROXY, '1'); assert.equal(e.NO_PROXY, 'intern,localhost,127.0.0.1,::1'); assert.equal(proxyEnv(e, '24.1.0'), null);
+  assert.equal(canUseProxy('22.15.0'), false); assert.equal(canUseProxy('22.21.0'), true); assert.equal(canUseProxy('23.9.0'), false); assert.equal(canUseProxy('24.4.1'), false, 'only for fetch, and HyperFrames uses more'); assert.equal(canUseProxy('24.5.0'), true); assert.equal(canUseProxy('25.0.0'), true);
+  assert.equal(proxyEnv({}, '24.9.0'), null); assert.equal(proxyEnv({ HTTPS_PROXY: 'http://p:1' }, '22.15.0'), null);
+  const e = proxyEnv({ HTTPS_PROXY: 'http://p:1', NO_PROXY: 'intern' }, '24.9.0'); assert.equal(e.NODE_USE_ENV_PROXY, '1'); assert.equal(e.NO_PROXY, 'intern,localhost,127.0.0.1,::1'); assert.equal(proxyEnv(e, '24.9.0'), null);
 });
 
 test('a Node.js that is too old hands over to a newer one, if there is one', () => {
   const proxy = { HTTPS_PROXY: 'http://p:1' }; const here = process.execPath; const mine = process.versions.node; const nodes = ['/not/there', here];
   assert.equal(restart({}, '22.15.0', nodes), null); assert.equal(restart({}, '20.1.0', []), null); assert.equal(restart(proxy, '22.15.0', []), null);
-  assert.deepEqual([restart(proxy, '24.1.0', []).node, restart(proxy, '24.1.0', []).env.NODE_USE_ENV_PROXY], [here, '1']);
+  assert.deepEqual([restart(proxy, '24.9.0', []).node, restart(proxy, '24.9.0', []).env.NODE_USE_ENV_PROXY], [here, '1']);
   assert.equal(restart({}, '20.1.0', nodes), null, 'the same program again would help nobody');
   if (canUseProxy(mine)) assert.equal(restart(proxy, '22.15.0', nodes).env.NODE_USE_ENV_PROXY, '1'); else assert.equal(restart(proxy, '22.15.0', nodes), null);
 });

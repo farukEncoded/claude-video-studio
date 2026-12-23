@@ -9,7 +9,7 @@ import {
 import { readConfig, writeConfig } from './config.mjs';
 import {
   findFfmpeg, findFfprobe, findHyperframes, npmCommand, findPython, venvPython, pythonInfo, findWhisper,
-  findUnder, toolEnv, hyperframes, modelsBlocked,
+  farAway, findUnder, toolEnv, hyperframes, voiceFiles,
 } from './tools.mjs';
 import { runDoctor, clearDoctorCache, hyperframesSkillsInstalled } from './doctor.mjs';
 import { skillInfo } from './update.mjs';
@@ -154,14 +154,20 @@ async function stepChrome(ctx) {
   if (ctx.dry) return ctx.has('chrome') ? { status: 'skipped', detail: 'already installed' } : { status: 'planned', detail: 'hyperframes browser ensure (downloads Chrome headless, ~130 MB)' };
   if (!findHyperframes({ allowNpx: false })) return { status: 'failed', fix: 'Install HyperFrames first' };
   say('> Making sure the render browser is installed...');
-  const r = await hyperframes(['browser', 'ensure'], { live: true });
-  return r.code === 0 ? { status: 'done' } : { status: 'failed', fix: 'Run: studio.mjs hf browser ensure --force' };
+  const env = toolEnv(); if (!process.env.HYPERFRAMES_BROWSER_PATH) delete env.HYPERFRAMES_BROWSER_PATH;      // an earlier second choice does not count
+  const r = await hyperframes(['browser', 'ensure'], { live: true, env });
+  if (r.code === 0) { if (readConfig().tools?.browser) saveTool('browser', undefined); return { status: 'done' }; }
+  const other = (await hyperframes(['browser', 'path'], { env, timeout: 60000 })).stdout.trim().split(/\r?\n/).pop();
+  if (other && isFile(other)) { saveTool('browser', other); return { status: 'done', detail: `${other}: the small browser for rendering could not be downloaded, and this one works too` }; }
+  const far = await farAway('browser');
+  return { status: 'failed', ...(far ? { detail: far.why } : {}), fix: far?.fix || 'Run: studio.mjs hf browser ensure --force' };
 }
 
 async function stepVoice(ctx) {
   const ready = findPython({ needKokoro: true });
-  if (ready) { saveTool('python', ready.path); return { status: 'skipped', detail: `Kokoro ready (Python ${ready.version})` }; }
-  if (ctx.dry) return { status: 'planned', detail: `Python venv at ${path.join(studioHome(), 'venv')} + pip install kokoro-onnx soundfile + voice model (~350 MB)` };
+  if (ready && voiceFiles()) { saveTool('python', ready.path); return { status: 'skipped', detail: `Kokoro ready (Python ${ready.version})` }; }
+  if (ctx.dry) return { status: 'planned', detail: ready ? 'the files of the Kokoro voice (~350 MB)' : `Python venv at ${path.join(studioHome(), 'venv')} + pip install kokoro-onnx soundfile + voice model (~350 MB)` };
+  if (ready) return speakOnce(ready.path);
   let py = findPython();
   if (!py) {
     if (IS_WIN && hasCmd('winget')) {
@@ -187,14 +193,21 @@ async function stepVoice(ctx) {
   const code = await runLive(vpy, ['-m', 'pip', 'install', '--disable-pip-version-check', '-q', 'kokoro-onnx', 'soundfile']);
   const info = pythonInfo(vpy);
   if (code !== 0 || !info?.kokoro) return { status: 'failed', fix: `Run: "${vpy}" -m pip install kokoro-onnx soundfile` };
-  saveTool('python', vpy);
-  if (findHyperframes({ allowNpx: false })) {
-    say('> Downloading the voice model (first run only)...');
-    const out = path.join(os.tmpdir(), `video-studio-voice-test-${process.pid}.wav`);
-    await hyperframes(['tts', 'Video Studio is ready.', '-o', out], { live: true, env: toolEnv({ HYPERFRAMES_PYTHON: vpy }) });
-    try { fs.unlinkSync(out); } catch { /* ignore */ }
-  }
-  return { status: 'done', detail: `Kokoro in ${vpy}` };
+  return speakOnce(vpy);
+}
+
+/** The voice is ready when it has spoken: the first sentence also downloads its files. */
+async function speakOnce(python) {
+  saveTool('python', python);
+  if (!findHyperframes({ allowNpx: false })) return { status: 'done', detail: `Kokoro in ${python}` };
+  say('> Downloading the voice (first run only) and trying it...');
+  const out = path.join(os.tmpdir(), `video-studio-voice-test-${process.pid}.wav`);
+  const r = await hyperframes(['tts', 'Video Studio is ready.', '-o', out], { live: true, env: toolEnv({ HYPERFRAMES_PYTHON: python }) });
+  const spoke = r.code === 0 && isFile(out);
+  try { fs.unlinkSync(out); } catch { /* ignore */ }
+  if (spoke) return { status: 'done', detail: `Kokoro in ${python}` };
+  const far = voiceFiles() ? null : await farAway('voice');
+  return { status: 'failed', detail: far ? far.why : 'the test sentence could not be spoken; the reason stands above', fix: far?.fix || 'Run it again: studio.mjs setup --only voice --yes' };
 }
 
 async function whisperWindows() {
@@ -228,7 +241,7 @@ async function stepCaptions(ctx) {
     else {
       say('> Installing Parakeet (local captions for 25 European languages)...');
       const r = await hyperframes(['models', 'install', 'parakeet'], { live: true });
-      const far = r.code === 0 ? null : await modelsBlocked();
+      const far = r.code === 0 ? null : await farAway('models');
       if (far) return { status: 'failed', detail: far.why, fix: far.fix };
       results.push(r.code === 0 ? 'parakeet: installed' : 'parakeet: not available on this system (whisper will be used)');
     }

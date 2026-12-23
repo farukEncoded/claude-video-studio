@@ -10,10 +10,17 @@ import { fileURLToPath } from 'node:url';
 import { inRepository, noAnswer, passing, whyNot } from '../skills/video-studio/scripts/lib/net.mjs';
 import { effectiveDefaults } from '../skills/video-studio/scripts/lib/config.mjs';
 import { canUseProxy, dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
+import { rendersWith } from '../skills/video-studio/scripts/lib/tools.mjs';
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio', 'scripts', 'studio.mjs');
 const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'studio-net-')));
 test.after(() => dropFolder(TMP, { patience: 8000 }));
+
+test('any Chrome will do for checks, but rendering needs the small one or one that setup chose', () => {
+  const chrome = '/usr/bin/google-chrome'; const always = process.platform === 'linux' && process.arch === 'arm64';
+  assert.equal(rendersWith('/x/chrome-headless-shell', {}), true); assert.equal(rendersWith('/x/chrome-headless-shell.exe', {}), true);
+  assert.equal(rendersWith(chrome, {}), always); assert.equal(rendersWith(chrome, { HYPERFRAMES_BROWSER_PATH: chrome }), true);
+});
 
 const failed = (cause) => Object.assign(new TypeError('fetch failed'), { cause });
 const refused = failed(Object.assign(new Error('Request was cancelled.'), { cause: Object.assign(new Error('Proxy response (403) !== 200 when HTTP Tunneling'), { name: 'AbortError' }) }));

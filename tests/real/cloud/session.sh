@@ -41,4 +41,11 @@ cp -r try/report/. /results/ 2>/dev/null || true; chmod -R a+rX /results
 node "$cli" new "Cloud Bakery" --json | tee /tmp/new.json | head -c 300; echo
 if grep -q '"dir": "/work/videos/' /tmp/new.json; then echo "ok   new projects go into the repository"; else echo "FAIL a new project went somewhere else"; bad=1; fi
 git add -A videos; if git status --short | grep -q '\.history\|node_modules'; then echo "FAIL working files would be committed"; git status --short | head; bad=1; else echo "ok   only the project would be committed"; fi
+
+echo; echo "== when the small browser cannot be downloaded, the installed Chrome renders"
+alone() { env -u HTTPS_PROXY -u https_proxy -u HTTP_PROXY -u http_proxy node "$cli" "$@"; }      # no proxy, no way out
+rm -rf /root/.cache/hyperframes/chrome; before="$(date +%s)"
+if alone doctor --fresh --json | grep -q '"ok": true'; then echo "FAIL the check does not notice that the browser is gone"; bad=1; fi
+alone setup --only chrome --yes | tail -n 4
+if alone render try/corner-bakery --json >/tmp/render.json && [ "$(stat -c %Y try/corner-bakery/renders/*.mp4 | sort -n | tail -1)" -ge "$before" ]; then echo "ok   a video with $(google-chrome --version)"; else echo "FAIL no video"; tail -n 8 /tmp/render.json; bad=1; fi
 exit "$bad"

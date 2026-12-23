@@ -23,8 +23,8 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $studio = Join-Path $here 'studio.mjs'
 $vsHome = if ($env:VIDEO_STUDIO_HOME) { $env:VIDEO_STUDIO_HOME } else { Join-Path $env:USERPROFILE '.video-studio' }
 
-# Behind a proxy (HTTPS_PROXY) Node.js must be 22.21 or newer: older ones cannot use one.
-$need = if ($env:HTTPS_PROXY -or $env:HTTP_PROXY) { '22.21+' } else { '22+' }
+# Behind a proxy (HTTPS_PROXY) Node.js must be 22.21 or 24.5: older ones cannot use one, or only for some downloads.
+$need = if ($env:HTTPS_PROXY -or $env:HTTP_PROXY) { '22.21+ or 24.5+' } else { '22+' }
 function Get-NodeVersion {
   $cmd = Get-Command node -ErrorAction SilentlyContinue
   if (-not $cmd) { return 'none' }
@@ -36,7 +36,7 @@ function Test-Node {
   if ((Get-NodeVersion) -notmatch '^v(\d+)\.(\d+)\.') { return $false }
   $a = [int]$Matches[1]; $b = [int]$Matches[2]
   if ($need -eq '22+') { return $a -ge 22 }
-  return ($a -ge 24) -or ($a -eq 22 -and $b -ge 21)
+  return ($a -gt 24) -or ($a -eq 24 -and $b -ge 5) -or ($a -eq 22 -and $b -ge 21)
 }
 
 function Update-SessionPath {

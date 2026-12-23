@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { studioHome, readJson, writeJson, printResult, versionAtLeast, isDir, IS_WIN, IS_MAC } from './util.mjs';
 import {
-  findFfmpeg, findFfprobe, toolVersion, npmCommand, findHyperframes, findPython, findWhisper, hyperframes, toolEnv,
+  findFfmpeg, findFfprobe, toolVersion, npmCommand, findHyperframes, findPython, findWhisper, hyperframes, toolEnv, rendersWith, voiceFiles,
 } from './tools.mjs';
 import { keyStatus } from './env.mjs';
 
@@ -69,7 +69,7 @@ export async function runDoctor() {
     if (v.code !== 0) hfBroken = (v.stderr || v.stdout).trim().split(/\r?\n/)[0].slice(0, 200) || 'does not start';
     const b = await hyperframes(['browser', 'path'], { env, timeout: 60000 });
     const p = (b.stdout || '').trim().split(/\r?\n/).pop();
-    chrome = b.code === 0 && p && fs.existsSync(p) ? { status: 'ok', detail: p } : { status: 'missing', detail: 'render browser not downloaded yet' };
+    chrome = b.code === 0 && p && fs.existsSync(p) && rendersWith(p, env) ? { status: 'ok', detail: p } : { status: 'missing', detail: 'render browser not downloaded yet' };
     const m = await hyperframes(['models', 'list'], { env, timeout: 60000 });
     parakeet = /parakeet\S*\s+installed/i.test(m.stdout);
   }
@@ -82,10 +82,11 @@ export async function runDoctor() {
 
   // Optional: voice
   const py = findPython({ needKokoro: true }) || findPython();
-  add({ id: 'kokoro', label: 'Free local AI voice (Kokoro)', level: 'optional', status: py?.kokoro ? 'ok' : 'missing',
-    detail: py?.kokoro ? `Python ${py.version} at ${py.path}` : py ? `Python ${py.version} found, Kokoro not installed` : 'Python 3.10+ not found',
+  const speaks = Boolean(py?.kokoro && voiceFiles());
+  add({ id: 'kokoro', label: 'Free local AI voice (Kokoro)', level: 'optional', status: speaks ? 'ok' : 'missing',
+    detail: speaks ? `Python ${py.version} at ${py.path}` : py?.kokoro ? 'the voice itself is not downloaded yet' : py ? `Python ${py.version} found, Kokoro not installed` : 'Python 3.10+ not found',
     unlocks: 'Free offline voice-overs in English, Spanish, French, Italian, Portuguese, Hindi, Japanese, Chinese',
-    fix: py?.kokoro ? null : 'studio.mjs setup --with voice --yes' });
+    fix: speaks ? null : 'studio.mjs setup --with voice --yes' });
 
   // Optional: captions
   const whisper = findWhisper();

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readJson, writeJson, printResult, say, UserError, slugify, expandHome, loadPreset, round, isFile, isDir, escapeHtml } from './util.mjs';
 import { effectiveDefaults } from './config.mjs';
-import { hyperframes, modelsBlocked, requireHyperframes } from './tools.mjs';
+import { farAway, hyperframes, requireHyperframes } from './tools.mjs';
 import { probe } from './media.mjs';
 import { downloadFont } from './fonts.mjs';
 import { captionGroups, wordsToLines } from './timing.mjs';
@@ -97,7 +97,7 @@ export async function transcribe(dir, input, { language, model, engine }) {
   const out = (() => { try { return JSON.parse(r.stdout.trim().split('\n').pop()); } catch { return null; } })();
   const tf = out?.transcriptPath || path.join(dir, 'transcript.json');
   if (r.code !== 0 || !isFile(tf)) {
-    const far = await modelsBlocked();
+    const far = await farAway('models');
     if (far) throw new UserError(`Transcription failed: ${far.why}.`, `${far.fix} Or pass --transcript <file.srt|.vtt|.json>`);
     throw new UserError(`Transcription failed: ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' | ').slice(0, 400)}`,
       'Install local captions with: studio.mjs setup --with captions --yes, or pass --transcript <file.srt|.vtt|.json>');
