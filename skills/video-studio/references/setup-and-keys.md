@@ -4,8 +4,8 @@
 
 | Tool | Why | With | How |
 |---|---|---|---|
-| Node.js 22+ | runs everything | first step | `scripts/bootstrap.ps1` (winget, else a private copy) · `scripts/bootstrap.sh` (Homebrew on macOS, else a private copy); checksums verified |
-| FFmpeg | cutting, sound, export | core | winget · Homebrew · apt/dnf/pacman (only without a password prompt), else a private copy |
+| Node.js 22+ | runs everything | first step | `scripts/bootstrap.ps1` · `scripts/bootstrap.sh`: a private copy in the skill's own folder (no password, checksum verified); winget or Homebrew only if that fails |
+| FFmpeg | cutting, sound, export | core | winget · Homebrew · apt/dnf/pacman (only without a password prompt), else a private copy; Macs without Homebrew get a signed build |
 | HyperFrames + Chrome headless | turns the design into video | core | the version the templates were tested with, as a private copy. One that is already installed and works is used as it is, never changed |
 | Kokoro | free AI voice, offline | `--with voice` | Python 3.10+ in a private folder, voice model about 350 MB |
 | Parakeet, whisper.cpp | hears speech for captions and clips | `--with captions` | about 600 MB |
@@ -67,7 +67,8 @@ chat, don't repeat it; suggest replacing it, and use the window.
 
 | What they see | Do |
 |---|---|
-| "Node.js is too old" | `scripts/bootstrap.ps1` / `bootstrap.sh`, then a new terminal |
+| "Node.js is too old" | `scripts/bootstrap.ps1` / `bootstrap.sh` |
+| "node" is unknown right after installing it | programs that were open keep the old search path: write the full path the script printed instead of `node`; after a restart of the app plain `node` works |
 | HyperFrames "needs Node.js 22.19" | an installed 0.10+ with an older Node: `studio setup --yes` adds the tested version as a private copy |
 | Browser missing | `studio hf browser ensure --force` |
 | Rendering is slow | `--quality draft` while trying; close other browsers; 4K footage is scaled to 1920 px for captions |

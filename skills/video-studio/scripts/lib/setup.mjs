@@ -1,4 +1,5 @@
 // Installs the toolchain. Without --yes it only prints the plan, so the agent can show it and ask first.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,6 +58,26 @@ function extract(archive, destDir) {
   if (r.code !== 0) throw new Error(`could not extract ${path.basename(archive)}: ${r.stderr.trim()}`);
 }
 
+/** Macs without Homebrew: signed builds (macOS runs them without questions), each checked against its SHA-256. */
+async function macFfmpeg() {
+  const base = `https://ffmpeg.martin-riedl.de/redirect/latest/macos/${process.arch === 'arm64' ? 'arm64' : 'amd64'}/release`;
+  const dest = path.join(studioHome(), 'ffmpeg');
+  for (const tool of ['ffmpeg', 'ffprobe']) {
+    const first = await fetch(`${base}/${tool}.zip`, { redirect: 'manual', headers: { 'User-Agent': 'video-studio-setup' } });
+    const url = new URL(first.headers.get('location') || '', `${base}/${tool}.zip`).href;
+    const sum = await fetch(`${url}.sha256`, { headers: { 'User-Agent': 'video-studio-setup' } });
+    const want = sum.ok ? (await sum.text()).trim().split(/\s+/)[0].toLowerCase() : '';
+    const zip = path.join(os.tmpdir(), `video-studio-${tool}.zip`);
+    await download(url, zip, `FFmpeg (${tool}, signed build from ffmpeg.martin-riedl.de)`);
+    const got = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
+    if (got !== want) throw new Error(`${tool}: the download does not match its checksum`);
+    extract(zip, dest);
+    try { fs.unlinkSync(zip); } catch { /* ignore */ }
+    const bin = findUnder(dest, tool, 4);
+    if (bin) { fs.chmodSync(bin, 0o755); saveTool(tool, bin); }
+  }
+}
+
 function saveTool(key, value) {
   const cfg = readConfig();
   cfg.tools = { ...(cfg.tools || {}), [key]: value };
@@ -67,14 +88,13 @@ function saveTool(key, value) {
 
 async function stepFfmpeg(ctx) {
   if (findFfmpeg() && findFfprobe()) return { status: 'skipped', detail: 'already installed' };
-  if (ctx.dry) return { status: 'planned', detail: IS_WIN ? 'winget install Gyan.FFmpeg.Essentials, ~120 MB (fallback: official static build)' : IS_MAC ? 'brew install ffmpeg' : 'package manager or official static build (no sudo needed)' };
+  if (ctx.dry) return { status: 'planned', detail: IS_WIN ? 'winget install Gyan.FFmpeg.Essentials, ~120 MB (fallback: official static build)' : IS_MAC ? (which('brew') ? 'brew install ffmpeg' : 'signed build from ffmpeg.martin-riedl.de, ~60 MB, private copy') : 'package manager or official static build (no sudo needed)' };
   if (IS_WIN && hasCmd('winget')) {
     say('> Installing FFmpeg with winget (no admin needed)...');
     await runLive('winget', ['install', '--id', 'Gyan.FFmpeg.Essentials', '-e', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity']);
   } else if (IS_MAC) {
-    if (!which('brew')) return { status: 'manual', detail: 'Homebrew not found', fix: 'Install Homebrew from https://brew.sh, then run: brew install ffmpeg' };
-    say('> Installing FFmpeg with Homebrew...');
-    await runLive('brew', ['install', 'ffmpeg']);
+    if (which('brew')) { say('> Installing FFmpeg with Homebrew...'); await runLive('brew', ['install', 'ffmpeg']); }
+    if (!findFfmpeg() || !findFfprobe()) { say('> Installing FFmpeg...'); await macFfmpeg(); }
   } else if (!IS_WIN) {
     const pm = linuxPkgManager();
     const pre = pm && rootPrefix();
@@ -100,7 +120,7 @@ async function stepFfmpeg(ctx) {
   }
   const ok = findFfmpeg() && findFfprobe();
   if (ok) { saveTool('ffmpeg', findFfmpeg()); saveTool('ffprobe', findFfprobe()); }
-  return ok ? { status: 'done', detail: findFfmpeg() } : { status: 'failed', fix: IS_MAC ? 'brew install ffmpeg' : 'Install FFmpeg 6+ from https://ffmpeg.org/download.html and run: studio.mjs config set-tool ffmpeg <path-to-ffmpeg>' };
+  return ok ? { status: 'done', detail: findFfmpeg() } : { status: 'failed', fix: IS_MAC ? 'Get ffmpeg and ffprobe from https://ffmpeg.martin-riedl.de (or: brew install ffmpeg) and run: studio.mjs config set-tool ffmpeg <path-to-ffmpeg>' : 'Install FFmpeg 6+ from https://ffmpeg.org/download.html and run: studio.mjs config set-tool ffmpeg <path-to-ffmpeg>' };
 }
 
 /** Does this HyperFrames start here? (0.10+ refuses Node.js older than 22.19.) */

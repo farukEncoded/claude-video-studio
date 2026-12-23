@@ -142,6 +142,7 @@ After a first finished video, offer once to keep its brand, platform and languag
 
 0. No Node.js 22+: say it is needed, show the plan (`powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
    -PlanOnly` or `bash scripts/bootstrap.sh --plan`), and on their yes run it without the plan flag.
+   This session does not know `node` yet then: write the full path the script prints in its place, in every command.
 1. `studio setup --json` lists only what is missing, with sizes. Say in two lines what and why; ask once
    (`questions.md` → Setup).
 2. `studio setup --yes [--profile full | --with voice,captions]`, in the background, with a short note now and then.

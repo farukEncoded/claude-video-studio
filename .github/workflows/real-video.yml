@@ -117,3 +117,44 @@ jobs:
           grep -q '"installedAs": "plugin"' version.json
           node "$s" update --fresh --yes --json
           node "$(find "$HOME/.claude/plugins/cache" -path '*/scripts/studio.mjs' | head -1)" version --json
+
+  no-node:
+    if: github.event_name != 'push'
+    name: no-node (${{ matrix.os }}, ${{ matrix.way }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, way: private copy }
+          - { os: macos-latest, way: private copy }
+          - { os: windows-latest, way: private copy }
+          - { os: windows-latest, way: winget }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Without Node.js (and on a Mac without Homebrew), as most people have it
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          PATH="$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do [ -x "$d/node" ] || [ -x "$d/brew" ] || printf '%s:' "$d"; done)"
+          export PATH
+          if command -v node; then echo 'Node.js is still there'; exit 1; fi
+          bash install.sh | tee "$RUNNER_TEMP/install.log"
+          node="$(sed -n 's/.*instead of "node": //p' "$RUNNER_TEMP/install.log")"
+          "$node" tests/real/first-video.mjs "$HOME/.claude/skills/video-studio" "$RUNNER_TEMP/videos"
+          if [ "$RUNNER_OS" = Linux ]; then echo "a new terminal finds: $(bash -ic 'command -v node' 2>/dev/null)"; fi
+      - name: Without Node.js, as most people have it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          STUDIO_NODE_MIRROR: ${{ matrix.way == 'winget' && 'https://nodejs.org/dist/not-there' || '' }}
+        run: |
+          Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'Node.js' } | ForEach-Object { Start-Process msiexec -Wait -ArgumentList '/x', $_.PSChildName, '/qn', '/norestart' }
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }) -join ';'
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'Node.js is still there' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 | Tee-Object -Variable log
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $node = ($log | Select-String 'instead of "node": (.+)$')[0].Matches[0].Groups[1].Value.Trim()
+          & $node tests/real/first-video.mjs "$HOME/.claude/skills/video-studio" "$env:RUNNER_TEMP/videos"
+          exit $LASTEXITCODE

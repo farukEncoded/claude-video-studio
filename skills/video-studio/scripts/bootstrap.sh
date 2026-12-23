@@ -50,26 +50,27 @@ add_to_shell_path() {
   echo "  added $dir to PATH in $rc (new terminals will see it)"
 }
 
-# Official Node 22 tarball from nodejs.org, checked against SHASUMS256.txt, unpacked into ~/.video-studio/node.
-# No sudo needed.
+# Official Node.js from nodejs.org, checked against SHASUMS256.txt, unpacked into ~/.video-studio/node. No password needed,
+# and nothing else on the computer changes. Version 24; Macs before macOS 14 get 22, which still runs there.
 install_node_private() {
-  local os arch base file sum got tmp
+  local os arch base file sum got tmp line=v24
   case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) echo "Unsupported OS: $(uname -s)" >&2; return 1 ;; esac
   case "$(uname -m)" in x86_64|amd64) arch=x64 ;; arm64|aarch64) arch=arm64 ;; *) echo "Unsupported CPU: $(uname -m)" >&2; return 1 ;; esac
-  base="https://nodejs.org/dist/latest-v22.x"
-  tmp="$(mktemp -d)"
-  fetch "$base/SHASUMS256.txt" "$tmp/SHASUMS256.txt"
+  if [ "$os" = darwin ] && [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 14 ]; then line=v22; fi
+  base="${STUDIO_NODE_MIRROR:-https://nodejs.org/dist/latest-$line.x}"
+  tmp="$(mktemp -d)" || return 1
+  fetch "$base/SHASUMS256.txt" "$tmp/SHASUMS256.txt" || return 1
   file="$(grep -Eo "node-v[0-9.]+-$os-$arch\.tar\.gz" "$tmp/SHASUMS256.txt" | head -n1 || true)"
-  [ -n "$file" ] || { echo "No Node.js 22 build found for $os-$arch." >&2; return 1; }
+  [ -n "$file" ] || { echo "No Node.js build found for $os-$arch." >&2; return 1; }
   sum="$(grep " $file\$" "$tmp/SHASUMS256.txt" | awk '{print $1}')"
   echo "  downloading $file"
-  fetch "$base/$file" "$tmp/$file"
+  fetch "$base/$file" "$tmp/$file" || return 1
   got="$(sha256 "$tmp/$file")"
   [ "$got" = "$sum" ] || { echo "The Node.js download did not match its checksum. Try again later." >&2; return 1; }
   mkdir -p "$VS_HOME"
   rm -rf "$VS_HOME/node"
   tar -xzf "$tmp/$file" -C "$VS_HOME"
-  mv "$VS_HOME/${file%.tar.gz}" "$VS_HOME/node"
+  mv "$VS_HOME/${file%.tar.gz}" "$VS_HOME/node" || return 1
   rm -rf "$tmp"
   export PATH="$VS_HOME/node/bin:$PATH"
   add_to_shell_path "$VS_HOME/node/bin"
@@ -78,6 +79,7 @@ install_node_private() {
 echo "Video Studio bootstrap ($(uname -s))"
 [ -f "$STUDIO" ] || { echo "studio.mjs not found next to this script ($HERE)." >&2; exit 1; }
 
+fresh=0
 major="$(node_major)"
 if [ "$major" -lt 22 ]; then
   found="none"; [ "$major" -gt 0 ] && found="v$major"
@@ -86,15 +88,19 @@ if [ "$major" -lt 22 ]; then
     echo "  Run again without --plan to install everything."
     exit 0
   fi
-  echo "> Installing Node.js 22+ (found: $found)"
-  if [ "$(uname -s)" = Darwin ] && command -v brew >/dev/null 2>&1; then
+  echo "> Installing Node.js (found: $found)"
+  fresh=1
+  install_node_private || true
+  hash -r
+  if [ "$(node_major)" -lt 22 ] && command -v brew >/dev/null 2>&1; then
+    echo "  that did not work; trying Homebrew"
     brew install node || true
     hash -r
   fi
-  if [ "$(node_major)" -lt 22 ]; then install_node_private; fi
   [ "$(node_major)" -ge 22 ] || { echo "Node.js 22+ could not be installed. Install it from https://nodejs.org, then run this again." >&2; exit 1; }
 fi
 echo "  node $(node --version)"
+if [ "$fresh" = 1 ]; then echo "  Programs that are already open do not know it yet. There, write this instead of \"node\": $(command -v node)"; fi
 
 args=(setup --profile "$PROFILE")
 [ -n "$WITH" ] && args+=(--with "$WITH")
