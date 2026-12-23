@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 — 2026-12-23
+
+- Tell Claude to install it with one line: `INSTALL.md` guides Claude, and Claude guides you to your first finished video.
+- Updates itself: it tells you when a new version is out and what changed; "update", "later", "skip", "download it fresh" and "go back" all work, and settings, keys and videos stay.
+- Six real looks (bold, minimal, luxury, playful, tech, corporate), each with its own layout, type and movement; "show me three" puts your own video in three looks on one picture.
+- Change a finished video in seconds: words, colours, photos, music, length, pace; with undo and a picture of what changed.
+- New kinds of work: photo videos from a folder, short clips from a long video, joining videos, music under speech, your own recorded voice matched to the script.
+- Free photos, a built-in list of free music that is searched instantly, and soft sounds made on your computer.
+- 18 ready ideas with prompts to copy ("ideas for my bakery").
+- One review before rendering: every scene on one sheet, the words checked for leftovers, long lines and numbers without a source.
+- Only real words reach the screen: a line nobody wrote stays empty and its scene is left out; one selling point fills the scene.
+- Background videos work in every look and are looped when they are short; text stays clear of TikTok, Reels and Shorts buttons.
+- Long lines stay on screen long enough to be read, and you hear when a video has too much text for its length.
+- Voice-over is made about twice as fast; checks report only what matters for your video.
+- Fixed: every look except "bold" fell back to a plain font in the rendered video.
+- Fixed: words from the brand's website could replace the ones you wrote.
+- Fixed: a layout check that did not finish was reported as "0 errors"; now it is repeated, and never counts as passed.
+- Fixed: a newer HyperFrames refuses Node.js older than 22.19; setup now installs the version the designs were tested with, next to yours.
+
 ## 0.2.0 — 2026-12-07
 
 - Free music and sound effects: `studio music search` finds tracks on Openverse (Jamendo, ccMixter, Freesound,

@@ -37,12 +37,12 @@ the right FFmpeg, Python, Whisper and key paths.
 | `/* vs:style-extra */` | free: your own CSS for this project |
 
 Scene timing (`data-start`/`data-duration` on each `s-<id>` and the root) is rewritten on every `build`. To change
-timing, edit `project.json` (`scenes[].duration` with `sync: "manual"`, or the voice script) and build again.
+timing: `studio set <p> scene.hook=3.5`, or change the voice script.
 
 ## Changing a project's look or layout
 
-- Colours, fonts, case, radius, speed: `project.json.look` → `build`.
-- Text: `project.json.copy` → `build`. The template shrinks text that overflows (`fit()`), but shorter is better.
+- Colours, fonts, case, radius, speed: `studio set <p> accent=#E4572E font=Poppins pace=slower` (`change-flow.md`).
+- Text: `studio set <p> <field>="…"`. The template shrinks text that overflows (`fit()`), but shorter is better.
 - Custom CSS: put it inside `/* vs:style-extra */` (survives builds). Scope it with `#root[data-aspect="9:16"]` when it
   only applies to one size.
 - New motion: add tweens in the template script inside the scene's block, starting at `scene.start`; keep every
@@ -61,10 +61,15 @@ timing, edit `project.json` (`scenes[].duration` with `sync: "manual"`, or the v
 | `line_unread` | a closing line is on screen < 2 s | lengthen the CTA scene (≥ 3 s) or bring the line in earlier |
 | `panel_out_of_canvas` | an element sits outside the frame | real content: move it in; decoration: `data-layout-ignore` |
 | contrast findings | text too close to its background | darken the scrim, change `ink`/`accentInk`, add a pill |
-| `film_silent` | no audio at all | add voice/music, or accept for a silent template |
-| `nested_structure_needs_subcomposition`, `timeline_track_too_dense`, `composition_file_too_large`, `duplicate_media_discovery_risk` | structure advice | expected for the inline templates (decision D-008); leave them |
+| `film_silent` | no audio at all | add voice or music, or accept it for a silent video |
+| `outside_safe_zone` | text where an app you deliver to puts its buttons | shorten the text, or move your own element in |
+
+Notes that do not apply to these templates (structure advice, apps the video is not for, text measured while it is still
+moving in) are left out and only counted in `hidden`. `studio hf check` shows everything.
 
 ## Useful HyperFrames commands (via `studio hf`)
+
+`studio review <p>` and `studio still <p> --at …` cover most cases. For more:
 
 ```
 studio hf snapshot <p> --review              # beats sheet, seams around cuts, phone-size check

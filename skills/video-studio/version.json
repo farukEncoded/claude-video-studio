@@ -1,0 +1,8 @@
+{
+  "name": "video-studio",
+  "version": "0.3.0",
+  "repo": "farukEncoded/claude-video-studio",
+  "tools": {
+    "hyperframes": "0.9.72"
+  }
+}

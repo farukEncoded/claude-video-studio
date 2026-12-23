@@ -1,0 +1,149 @@
+{
+  "$comment": "What people make with Video Studio: shown by `studio start` (first run) and `studio ideas`. 'words' help match a business or a goal typed by the person. 'send' is what to ask them for. 'needs' hides an idea that cannot work on this computer yet (voice, captions). Prompts use <...> where the person fills in their own facts; never fill those in for them.",
+  "cases": [
+    {
+      "id": "local-offer",
+      "title": "This week's offer for a shop, cafe or restaurant",
+      "job": "create", "type": "ad", "platforms": ["reels", "stories"], "length": 15,
+      "words": ["shop", "store", "cafe", "coffee", "restaurant", "bakery", "food", "offer", "discount", "sale", "local", "grocery", "boutique", "menu"],
+      "send": ["the offer and its end date", "3-5 photos", "address or order link"],
+      "prompt": "Make a 15-second reel for my <bakery>. This week's offer: <offer>. Photos are in this folder: <folder>."
+    },
+    {
+      "id": "product-page",
+      "title": "An ad made from your product page",
+      "job": "create", "type": "ad", "platforms": ["reels", "feed"], "length": 20,
+      "words": ["product", "ecommerce", "shopify", "store", "brand", "sell", "amazon", "etsy", "fashion", "beauty", "gadget"],
+      "send": ["the product link", "product photos if the page has few"],
+      "prompt": "Turn this product page into a 20-second ad for Instagram: <link>. Use only the facts and price on the page."
+    },
+    {
+      "id": "service-leads",
+      "title": "Get calls and bookings for a service",
+      "job": "create", "type": "ad", "platforms": ["reels", "whatsapp"], "length": 20,
+      "words": ["service", "clinic", "dentist", "doctor", "salon", "spa", "agency", "lawyer", "repair", "cleaning", "plumber", "gym", "coach", "consultant", "booking", "leads"],
+      "send": ["your website", "the one service to promote", "WhatsApp, phone or booking link"],
+      "prompt": "Make a 20-second ad for my <clinic> that ends with \"Book on WhatsApp\". Website: <link>."
+    },
+    {
+      "id": "launch",
+      "title": "Launch video for an app, tool or new feature",
+      "job": "create", "type": "promo", "platforms": ["youtube", "x"], "length": 30,
+      "words": ["app", "software", "saas", "startup", "launch", "feature", "tool", "ai", "release", "product hunt"],
+      "send": ["3-6 screenshots or a screen recording", "what is new, in one line"],
+      "prompt": "Make a 30-second launch video for <product>. What's new: <feature>. Screenshots: <folder>."
+    },
+    {
+      "id": "explainer",
+      "title": "Explain how something works in three steps",
+      "job": "create", "type": "explainer", "platforms": ["youtube", "website"], "length": 45, "needs": "voice",
+      "words": ["explain", "explainer", "how it works", "education", "course", "training", "process", "guide", "school"],
+      "send": ["your notes or a page that explains it"],
+      "prompt": "Make a 45-second explainer about <how our service works>, calm voice, three steps. Notes: <text or link>."
+    },
+    {
+      "id": "photo-montage",
+      "title": "Turn a folder of photos into a video with music",
+      "job": "create", "type": "montage", "platforms": ["reels", "youtube"], "length": 25,
+      "words": ["photo", "photos", "montage", "slideshow", "wedding", "travel", "trip", "event", "memories", "birthday", "portfolio", "real estate", "property", "house"],
+      "send": ["the photo folder", "a title", "short captions if you want them"],
+      "prompt": "Turn the photos in <folder> into a 25-second video with a title \"<title>\" and calm music."
+    },
+    {
+      "id": "property-tour",
+      "title": "Property or place tour from photos",
+      "job": "create", "type": "montage", "platforms": ["reels", "website"], "length": 30,
+      "words": ["property", "real estate", "house", "apartment", "rent", "hotel", "villa", "airbnb", "venue", "tour"],
+      "send": ["photos in the order of the tour", "size, area and price as you want them shown"],
+      "prompt": "Make a 30-second tour of this property from the photos in <folder>. Facts to show: <size, area, price>."
+    },
+    {
+      "id": "event-invite",
+      "title": "Invite people to an event, class or opening",
+      "job": "create", "type": "announcement", "platforms": ["reels", "stories", "feed"], "length": 15,
+      "words": ["event", "invite", "opening", "webinar", "workshop", "concert", "festival", "meetup", "class", "conference"],
+      "send": ["what, when, where", "how to join"],
+      "prompt": "Make a 15-second invite: <event>, <date and time>, <place>. How to join: <link>."
+    },
+    {
+      "id": "youtube-intro",
+      "title": "Channel intro or logo opener",
+      "job": "create", "type": "intro", "platforms": ["youtube"], "length": 5,
+      "words": ["intro", "logo", "opener", "youtube", "channel", "podcast", "brand"],
+      "send": ["your logo (PNG with a clear background is best)", "a tagline"],
+      "prompt": "Make a 5-second intro for my channel <name> with this logo: <file>. Tagline: <tagline>."
+    },
+    {
+      "id": "hiring",
+      "title": "We're hiring",
+      "job": "create", "type": "announcement", "platforms": ["linkedin", "feed"], "length": 20,
+      "words": ["hiring", "job", "recruit", "career", "team", "vacancy"],
+      "send": ["the role and place", "two honest reasons to join", "how to apply"],
+      "prompt": "Make a 20-second hiring video for a <role> in <city>. Why join: <reasons>. Apply: <link>."
+    },
+    {
+      "id": "nonprofit",
+      "title": "Campaign for a cause or community",
+      "job": "create", "type": "promo", "platforms": ["reels", "youtube"], "length": 30,
+      "words": ["charity", "nonprofit", "ngo", "donate", "cause", "community", "volunteer", "campaign", "mosque", "church", "temple"],
+      "send": ["what the money or time does", "real photos you may use", "the donation or sign-up link"],
+      "prompt": "Make a 30-second campaign video for <cause>. One true story or fact: <fact>. Link: <link>."
+    },
+    {
+      "id": "customer-quote",
+      "title": "A real customer review as a video",
+      "job": "create", "type": "ad", "platforms": ["reels", "feed"], "length": 15,
+      "words": ["review", "testimonial", "customer", "feedback", "rating", "quote"],
+      "send": ["the exact quote and who said it", "their OK to use it"],
+      "prompt": "Turn this real review into a 15-second video: \"<quote>\" by <name>. I have permission to use it."
+    },
+    {
+      "id": "clips",
+      "title": "Short clips from a long video, talk or podcast",
+      "job": "edit", "type": "clips", "platforms": ["reels", "shorts", "tiktok"], "needs": "captions",
+      "words": ["podcast", "interview", "webinar", "talk", "long", "clips", "highlights", "shorts", "youtube", "stream", "lecture"],
+      "send": ["the video file"],
+      "prompt": "Find the 3 best moments in <video file> and make vertical clips with captions."
+    },
+    {
+      "id": "clean-talking-head",
+      "title": "Clean up a phone video: cut pauses, add captions",
+      "job": "edit", "type": "captions", "platforms": ["reels"], "needs": "captions",
+      "words": ["talking", "phone", "selfie", "face", "vlog", "record", "captions", "subtitles", "pauses", "creator", "coach"],
+      "send": ["the video file", "your brand name spelling for the captions"],
+      "prompt": "Cut the pauses in <video file>, add captions and export it for Reels."
+    },
+    {
+      "id": "more-languages",
+      "title": "The same video in more languages",
+      "job": "create", "type": "ad", "platforms": ["reels"], "length": 20, "needs": "voice",
+      "words": ["language", "translate", "spanish", "hindi", "arabic", "bengali", "french", "multilingual", "dub"],
+      "send": ["the finished project or script", "the languages"],
+      "prompt": "Make <my last video> in Spanish and Hindi too, with voice and text translated."
+    },
+    {
+      "id": "resize",
+      "title": "One video, every platform size",
+      "job": "edit", "type": "export", "platforms": ["reels", "feed", "youtube", "square"],
+      "words": ["resize", "format", "vertical", "landscape", "square", "platform", "crop", "export"],
+      "send": ["the video file"],
+      "prompt": "Export <video file> for Reels, the Instagram feed and YouTube. Keep the person in frame."
+    },
+    {
+      "id": "ab-hooks",
+      "title": "Three openings of one ad to test",
+      "job": "create", "type": "ad", "platforms": ["reels"], "length": 15,
+      "words": ["test", "ab", "a/b", "variants", "hook", "performance", "ads manager", "meta ads"],
+      "send": ["the product or offer link"],
+      "prompt": "Make one 15-second ad for <link> with three different opening lines so I can test them."
+    },
+    {
+      "id": "like-this",
+      "title": "Something like a video you love",
+      "job": "create", "type": "ad", "platforms": ["reels"], "length": 20,
+      "words": ["like this", "inspired", "reference", "style", "similar", "copy", "trend"],
+      "send": ["the video file or 3-4 screenshots", "what you like about it", "your own product or topic"],
+      "prompt": "I like the pace and text style of <video file>. Make something with that feel for <my product>, with my own content."
+    }
+  ]
+}

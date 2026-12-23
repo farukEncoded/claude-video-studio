@@ -6,6 +6,7 @@ script, direction, a Google font for non-Latin scripts, which voices can speak i
 ## Voice and captions by language
 
 "try" = the provider lists it but quality varies: make a short sample (`studio tts --text ...`) before a full video.
+The fonts column is what `new` downloads by itself.
 
 | Code | Language | Free local voice | Gemini | ElevenLabs | Captions from speech | Font |
 |---|---|---|---|---|---|---|
@@ -63,5 +64,5 @@ script, direction, a Google font for non-Latin scripts, which voices can speak i
 1. Make and approve the main language first.
 2. `studio clone <p> --lang <code>` per language: a sibling project with the language set and the font ready.
 3. Translate `copy` in its project.json and its SCRIPT.md (keep `[scene]` tags, keep claims identical, adapt the
-   CTA to the local button text), then `tts`, `build`, `check`, `render`, `export`.
+   CTA to the local button text), then `voice`, `review`, `render`, `export`.
 4. Prices and currencies change per market only when the person gives them.

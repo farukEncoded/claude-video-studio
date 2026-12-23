@@ -2,6 +2,7 @@
   "$comment": "Video types offered in the create flow. 'scenes' are the template scenes used, in order; studio.mjs new drops optional ones (marked ?) for short lengths. 'weights' share the timeline; 'minSeconds' keeps scenes readable (a closing CTA needs about 3 s). Craft notes for each type: references/video-types.md.",
   "minSeconds": {
     "hook": 2,
+    "offer": 2.7,
     "cta": 3,
     "reveal": 3
   },
@@ -88,6 +89,7 @@
       ],
       "voice": "none",
       "music": "impact",
+      "sounds": "on",
       "captions": false,
       "scenes": [
         "reveal"
@@ -189,6 +191,31 @@
         "cta": 0.25
       },
       "beats": "The news in 6 words -> why it matters -> date / place / price -> how to join."
+    },
+    "montage": {
+      "label": "Photo montage",
+      "summary": "A folder of photos becomes a video: title, slow camera moves, short captions, music.",
+      "template": "montage",
+      "defaultLength": 25,
+      "lengthChoices": [
+        15,
+        25,
+        40,
+        60
+      ],
+      "platforms": [
+        "reels"
+      ],
+      "voice": "none",
+      "music": "warm",
+      "captions": false,
+      "scenes": [
+        "title",
+        "photos",
+        "end"
+      ],
+      "weights": {},
+      "beats": "Title over the best photo -> photos in order, 2-4 s each -> optional end card with name and link."
     }
   }
 }

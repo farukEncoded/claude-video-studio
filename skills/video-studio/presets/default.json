@@ -16,6 +16,7 @@
     "mood": "auto",
     "file": ""
   },
+  "sounds": "off",
   "captions": true,
   "style": "brand",
   "brand": {
@@ -27,5 +28,6 @@
     "cta": ""
   },
   "outputDir": "~/Videos/video-studio",
-  "fps": 30
+  "fps": 30,
+  "updates": "ask"
 }

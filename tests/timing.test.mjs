@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseScript, splitWords, wordTimes, parseSilences, keepSegments, captionGroups,
-  scenesFromVoice, scenesFromWeights, pickScenes, wordsToLines,
+  scenesFromVoice, scenesFromWeights, pickScenes, wordsToLines, readingMinimums, fitMinimums,
 } from '../skills/video-studio/scripts/lib/timing.mjs';
 
 test('parseScript reads [scene] tags, ## headings, and skips notes', () => {
@@ -101,4 +101,23 @@ test('wordsToLines splits ASR words at punctuation and pauses', () => {
   assert.deepEqual(lines.map((l) => l.text), ['Your sale starts.', 'Fresh styles', 'free shipping']);
   assert.equal(lines[1].start, 1.2);
   assert.equal(lines[2].end, 3.8);
+});
+
+test('long lines get time to be read, short videos say when it is too much', () => {
+  const long = { hookLine1: 'New here', offerMain: 'First visit free', offerSub: 'For new patients registering in person or on the phone', ctaText: 'Call us' };
+  const r = readingMinimums(long);
+  assert.ok(r.offer >= 3.6, `ten words need more than ${r.offer} s`);
+  assert.ok(r.hook < 2 && !('proof' in r), 'short lines and missing scenes add nothing');
+  assert.ok(readingMinimums({ offerSub: '新しく登録される患者さま全員が対象です' }).offer > 2.4, 'counts characters where there are no spaces');
+  const scenes = ['hook', 'value', 'offer', 'cta'];
+  const roomy = fitMinimums(scenes, { hook: 2, offer: 2.7, cta: 3 }, r, 20);
+  assert.equal(roomy.mins.offer, r.offer);
+  assert.equal(roomy.tight, false);
+  const wordy = readingMinimums({ hookLine1: 'one two three four five six seven eight nine', point1: 'one two three four five six seven', point2: 'one two three four five six seven', offerSub: long.offerSub, ctaSub: long.offerSub });
+  const tight = fitMinimums(scenes, { hook: 2, offer: 2.7, cta: 3 }, wordy, 10);
+  assert.equal(tight.tight, true);
+  assert.ok(tight.needed > 10);
+  const slots = scenesFromWeights(scenes, { hook: 0.2, value: 0.4, offer: 0.15, cta: 0.25 }, 10, { mins: tight.mins });
+  assert.equal(Math.round(slots.reduce((a, s) => a + s.duration, 0) * 10) / 10, 10);
+  assert.ok(slots.every((s) => s.duration > 1));
 });

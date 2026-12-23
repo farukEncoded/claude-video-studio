@@ -1,77 +1,52 @@
-// Free music and sound effects from the internet, limited to licences that allow ads and edits.
-// Search: Openverse (openly licensed audio from Jamendo, Freesound, ccMixter and Wikimedia; no key needed).
-// `get` downloads the person's pick into the project, wires it into project.json and records the credit.
+// Free music and sound effects from the internet, limited to licences that allow ads and edits (see library.mjs).
+// `search` lists what fits; `get` downloads the person's pick into the project, wires it in and records the credit.
 import fs from 'node:fs';
 import path from 'node:path';
-import { UserError, printResult, say, readJson, writeJson, writeText, isFile, slugify, round, fmtSeconds, expandHome, runCapture } from './util.mjs';
+import { UserError, printResult, say, readJson, writeJson, isFile, slugify, round, fmtSeconds, expandHome, runCapture } from './util.mjs';
 import { findFfmpeg, findFfprobe, toolEnv } from './tools.mjs';
-
-const API = 'https://api.openverse.org/v1/audio/';
-const UA = 'video-studio (+https://github.com/farukEncoded/claude-video-studio)';
-const MAX_BYTES = 60 * 1024 * 1024;
-
-/** Licence sets. All allow commercial use and changes (trim, fade, mix); NC and ND licences are never offered. */
-export const LICENSE_SETS = {
-  free: ['cc0', 'pdm'],                       // no credit needed
-  credit: ['cc0', 'pdm', 'by'],               // default: CC BY needs a credit line
-  sharealike: ['cc0', 'pdm', 'by', 'by-sa'],  // CC BY-SA: credit + the video may have to be shared under BY-SA too
-};
-const ALLOWED = new Set(LICENSE_SETS.sharealike);
-const LICENSE_NAMES = { cc0: 'CC0', pdm: 'Public Domain', by: 'CC BY', 'by-sa': 'CC BY-SA' };
-const SOURCE_NAMES = { jamendo: 'Jamendo', freesound: 'Freesound', ccmixter: 'ccMixter', wikimedia_audio: 'Wikimedia Commons' };
-
-export function licenseSet(name = 'credit') {
-  const set = LICENSE_SETS[String(name).toLowerCase()];
-  if (!set) throw new UserError(`Unknown licence choice "${name}".`, 'Use --license free (no credit needed), credit (default) or sharealike');
-  return set;
-}
+import {
+  ALLOWED, LICENSE_SETS, licenseSet, describe, parseLicense, getJson, fetchFile, openverseUrl, openverseItemUrl, openverseQueries, ccmixterUrl, commonsUrl, commonsRecords, commonsLicenseFilter, wordScore, writeCredits,
+} from './library.mjs';
+import { findPieces, pieceById } from './catalog.mjs';
+import { SOUNDS, findSounds, projectSound } from './sounds.mjs';
 
 export const MUSIC_SOURCES = ['jamendo', 'ccmixter', 'wikimedia_audio'];
 
 /** Openverse search URL: music from music libraries, sound effects from Freesound (categories are too sparse to filter on). */
-export function searchUrl({ q, licenses = LICENSE_SETS.credit, sfx = false, sources = null, pageSize = 20 }) {
-  const u = new URL(API);
-  u.searchParams.set('q', q);
-  u.searchParams.set('license', licenses.join(','));
-  const src = sources && sources.length ? sources : sfx ? ['freesound'] : MUSIC_SOURCES;
-  u.searchParams.set('source', src.join(','));
-  u.searchParams.set('mature', 'false');
-  u.searchParams.set('page_size', String(pageSize));
-  return u.toString();
+export function searchUrl({ q, licenses = LICENSE_SETS.credit, sfx = false, sources = null }) {
+  return openverseUrl('audio', { q, licenses, sources: sources?.length ? sources : sfx ? ['freesound'] : MUSIC_SOURCES });
 }
 
-/** One Openverse result -> what the person and the flow need. */
+/** One Openverse audio result -> what the person and the flow need. */
 export function normalizeTrack(r) {
   const lic = String(r.license || '').toLowerCase();
-  const ver = r.license_version && !['cc0', 'pdm'].includes(lic) ? ` ${r.license_version}` : '';
-  const licenseName = `${LICENSE_NAMES[lic] || lic.toUpperCase()}${ver}`;
-  const sourceName = SOURCE_NAMES[r.source] || SOURCE_NAMES[r.provider] || r.source || r.provider || 'Openverse';
-  const title = String(r.title || 'Untitled').trim();
-  const creator = String(r.creator || 'Unknown artist').trim();
   return {
-    id: r.id,
-    title,
-    creator,
-    seconds: r.duration ? round(r.duration / 1000, 1) : null,
-    license: lic,
-    licenseName,
-    licenseUrl: r.license_url || null,
-    needsCredit: !['cc0', 'pdm'].includes(lic),
-    shareAlike: /(^|-)sa$/.test(lic),
-    source: sourceName,
-    listen: r.foreign_landing_url || null,
-    file: r.url || null,
-    filetype: r.filetype || null,
+    id: r.id, ...describe({ title: r.title, creator: r.creator || 'Unknown artist', license: lic, version: r.license_version, licenseUrl: r.license_url, source: r.source || r.provider, page: r.foreign_landing_url }),
+    seconds: r.duration ? round(r.duration / 1000, 1) : null, listen: r.foreign_landing_url || null, file: r.url || null, filetype: r.filetype || null,
     tags: [...(r.genres || []), ...(r.tags || []).map((t) => t?.name)].filter(Boolean).slice(0, 6),
-    credit: `"${title}" by ${creator}, ${licenseName}${r.license_url ? ` (${r.license_url})` : ''}, via ${sourceName}${r.foreign_landing_url ? `: ${r.foreign_landing_url}` : ''}`,
   };
 }
 
-/** Keep usable results and put the best fits first, keeping the search's own order otherwise. */
-export function rankTracks(tracks, { length = null, sfx = false } = {}) {
+/** One ccMixter upload -> the same shape. */
+export function normalizeCcmixter(u) {
+  const f = (u.files || []).find((x) => /mp3|ogg|flac|wav/i.test(x.file_format_info?.['default-ext'] || '')) || {};
+  const { license, version } = parseLicense(u.license_url || u.license_name);
+  const t = String(f.file_format_info?.ps || '').match(/^(?:(\d+):)?(\d+):(\d+)$/);
+  return {
+    id: `ccm-${u.upload_id}`, ...describe({ title: u.upload_name, creator: u.user_real_name || u.user_name, license, version, licenseUrl: u.license_url, source: 'ccmixter', page: u.file_page_url }),
+    seconds: t ? (Number(t[1]) || 0) * 3600 + Number(t[2]) * 60 + Number(t[3]) : null, listen: u.file_page_url || null,
+    file: String(f.download_url || '').replace(/^http:/, 'https:') || null, filetype: f.file_format_info?.['default-ext'] || null,
+    tags: String(u.upload_tags || '').split(',').filter((x) => x && !/^(media|remix|trackback|in_|audio|mp3|44k|stereo|CBR|VBR|attribution|archive|editorial)/i.test(x)).slice(0, 6),
+  };
+}
+
+const fromCommons = (r) => ({ ...r, listen: r.page, filetype: r.mime.split('/').pop() });
+
+/** Keep usable results and put the best fits first, keeping the library's own order otherwise. */
+export function rankTracks(tracks, { length = null, sfx = false, q = '' } = {}) {
   const usable = tracks.filter((t) => t.file && ALLOWED.has(t.license) && !/^midi?$/i.test(t.filetype || ''));
   const scored = usable.map((t, i) => {
-    let score = i;
+    let score = i - 3 * (q ? wordScore(q, t.title, t.tags) : 0);
     let fits = true;
     if (t.seconds) {
       if (sfx) { if (t.seconds > 12) { score += 60; fits = false; } }
@@ -87,24 +62,37 @@ export function rankTracks(tracks, { length = null, sfx = false } = {}) {
   return scored.sort((a, b) => a.score - b.score).map(({ score, ...t }) => t);
 }
 
-/** Broader queries to try when the exact words find too little. */
-export function fallbackQueries(q, sfx = false) {
-  const words = String(q).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
-  const out = [String(q).trim()];
-  if (words.length > 2) out.push(words.slice(0, 2).join(' '));
-  for (const w of words.slice(0, 2)) out.push(w);
-  if (!sfx) out.push(`${words[0] || 'upbeat'} instrumental`);
-  return [...new Set(out.filter(Boolean))];
+/** Music comes from the catalogue on this computer, with a few from one Openverse search for variety. */
+async function findMusic({ q, licenses, count, length, all }) {
+  const own = (await findPieces(q, { length, count, all })).map((t) => ({ ...t, fits: !length || t.seconds >= length }));
+  if (!own.length) return null;
+  let more = { tracks: [], left: null };
+  try { more = await findTracks({ q, licenses, sfx: false, sources: ['jamendo'], count: 1, length }); } catch { /* the catalogue alone is enough */ }
+  const extra = rankTracks(more.tracks, { length, q }).filter((t) => t.fits).slice(0, Math.floor(count / 3));
+  return { results: [...own.slice(0, count - extra.length), ...extra], notes: [], left: more.left };
 }
 
-async function getJson(url) {
-  let res;
-  try { res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(25000) }); }
-  catch (e) { throw new UserError(`Could not reach the free music library (${e.cause?.code || e.message}).`, 'Check the internet connection, or send your own track.'); }
-  if (res.status === 429) throw new UserError('The free music library is busy (rate limit).', 'Wait a minute and search again, or send your own track.');
-  if (res.status === 404) throw new UserError('That track was not found in the library.', 'Search again and use an id from the results.');
-  if (!res.ok) throw new UserError(`The free music library answered ${res.status}.`, 'Try again in a minute, or send your own track.');
-  return res.json();
+/** Search one library after the other until there are enough usable results. One request each. */
+async function findTracks({ q, licenses, sfx, sources, count, length }) {
+  const found = new Map(); const notes = []; let left = null;
+  const key = (t) => `${t.title}|${t.creator}`.toLowerCase();   // the same track can sit in two libraries
+  const add = (list) => { for (const t of list) if (t.file && licenses.includes(t.license) && !found.has(key(t))) found.set(key(t), t); };
+  const enough = () => rankTracks([...found.values()], { length, sfx, q }).filter((t) => t.fits).length >= count;
+  const [first, second] = openverseQueries(q);
+  const openverse = (words) => ['Openverse', async () => { const r = await getJson(searchUrl({ q: words, licenses, sfx, sources }), { cache: true }); if (r.left !== null) left = r.left; add((r.data.results || []).map(normalizeTrack)); }];
+  const steps = [
+    openverse(first),
+    ...(sfx || sources ? [] : [['ccMixter', async () => { for (const r of await Promise.all([0, 5].map((offset) => getJson(ccmixterUrl({ q, offset }), { cache: true, tries: 2 })))) add(r.data.map(normalizeCcmixter)); }]]),
+    ...(second ? [openverse(second)] : []),
+    ...(sources ? [] : [q, ...openverseQueries(q)].filter((w, i, all) => all.indexOf(w) === i).map((w) => ['Wikimedia Commons', async () => add(commonsRecords((await getJson(commonsUrl({ q: w, type: 'audio', filter: commonsLicenseFilter(licenses) }), { cache: true, tries: 5 })).data).map(fromCommons))])),
+  ];
+  let failed = 0; let last = null;
+  for (const [name, run] of steps) {
+    if (enough()) break;
+    try { await run(); } catch (e) { failed++; last = e; notes.push(`${name}: ${e.limit ? 'daily limit reached' : 'not available right now'}`); }
+  }
+  if (failed === steps.length && !found.size) throw last;
+  return { tracks: [...found.values()], notes: [...new Set(notes)], left };
 }
 
 function projectInfo(dir) {
@@ -120,37 +108,36 @@ function projectLength(pj) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-export async function search(args) {
+async function search(args) {
   const sfx = Boolean(args.sfx);
   const proj = args.project ? projectInfo(args.project) : null;
   let q = args._.slice(1).join(' ').trim();
-  if (!q && proj) q = [proj.pj.music?.mood, proj.pj.style !== 'brand' ? proj.pj.style : '', 'instrumental'].filter((x) => x && x !== 'auto').join(' ');
+  if (!q && proj) q = [proj.pj.music?.mood, 'instrumental'].filter((x) => x && x !== 'auto').join(' ');
   if (!q) throw new UserError('What should the music sound like?', 'Example: studio music search "upbeat corporate" --length 20');
   const count = Math.min(Math.max(Number(args.count) || 6, 1), 15);
   const licenses = licenseSet(args.license || 'credit');
   const length = Number(args.length) || projectLength(proj?.pj) || null;
   const sources = args.source ? String(args.source).split(',').map((s) => s.trim()).filter(Boolean) : null;
 
-  const seen = new Map();
-  const tried = [];
-  for (const query of fallbackQueries(q, sfx)) {
-    const fitting = rankTracks([...seen.values()], { length, sfx }).filter((t) => t.fits);
-    if (fitting.length >= count) break;
-    tried.push(query);
-    const data = await getJson(searchUrl({ q: query, licenses, sfx, sources }));
-    for (const r of data.results || []) if (!seen.has(r.id)) seen.set(r.id, normalizeTrack(r));
+  const own = sfx && !sources && !args.more ? findSounds(q).slice(0, count) : [];
+  let found = own.length ? { results: own, notes: ['These sounds are made on this computer: no download, no credit. Add --more to search Freesound as well.'], left: null } : null;
+  if (!found) found = !sfx && !sources && licenses.includes('by') ? await findMusic({ q, licenses, count, length, all: Boolean(args.more) }) : null;
+  if (!found) {
+    const r = await findTracks({ q, licenses, sfx, sources, count, length });
+    found = { results: rankTracks(r.tracks, { length, sfx, q }).slice(0, count), notes: r.notes, left: r.left };
   }
-  const results = rankTracks([...seen.values()], { length, sfx }).slice(0, count);
+  const { results, notes, left } = found;
   const result = {
-    query: q, kind: sfx ? 'sound effect' : 'music', length, license: args.license || 'credit', tried, results,
+    query: q, kind: sfx ? 'sound effect' : 'music', length, license: args.license || 'credit', results, searchesLeftToday: left, notes,
     note: results.length ? 'Pick one by id: studio music get <id> --project <dir>. Open "listen" to hear it first.'
       : (args.license === 'free' ? 'Nothing found with no-credit licences. Try --license credit (CC BY: only a credit line in the post), other words, or send your own track.'
         : 'Nothing usable found. Try other words (mood, genre, instrument), or send your own track.'),
   };
-  printResult(result, args.json, (r) => [
+  const slim = ({ id, title, creator, seconds, licenseName, needsCredit, source, listen, tags, bpm, about, fits }) => ({ id, title, creator, seconds, licenseName, needsCredit, source, listen, tags: (tags || []).slice(0, 5), bpm, about: about || undefined, fits });
+  printResult({ ...result, results: result.results.map(slim) }, args.json, (r) => [
     `Free ${r.kind} for "${r.query}"${r.length ? ` (video ${r.length}s)` : ''}, licences that allow ads:`,
-    ...r.results.map((t, i) => `${i + 1}. ${t.title} - ${t.creator} · ${t.seconds ? fmtSeconds(t.seconds) : '?'} · ${t.licenseName}${t.needsCredit ? ' (credit needed)' : ''} · ${t.source}${t.fits ? '' : ' · may not fit'}\n   id ${t.id}\n   listen: ${t.listen || '-'}`),
-    r.note,
+    ...r.results.map((t, i) => `${i + 1}. ${t.title} - ${t.creator} · ${t.seconds ? fmtSeconds(t.seconds) : '?'} · ${t.licenseName}${t.needsCredit ? ' (credit needed)' : ''} · ${t.source}${t.fits ? '' : ' · may not fit'}${t.about ? `\n   ${t.about}` : ''}\n   id ${t.id}\n   listen: ${t.listen || '-'}`),
+    ...r.notes, r.note,
   ].join('\n'));
 }
 
@@ -166,25 +153,6 @@ export function extFor(contentType, filetype) {
   if (['ogg', 'oga', 'opus'].includes(ft)) return '.ogg';
   if (['wav', 'flac', 'm4a', 'aac'].includes(ft)) return `.${ft}`;
   return '.mp3';
-}
-
-async function download(url, destBase, filetype) {
-  if (!/^https:\/\//i.test(url)) throw new UserError('The track has no secure download link.', 'Pick another track.');
-  let res;
-  try { res = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(120000) }); }
-  catch (e) { throw new UserError(`Download failed (${e.cause?.code || e.message}).`, 'Try again, or pick another track.'); }
-  if (!res.ok) throw new UserError(`Download failed (${res.status}).`, 'The file may have moved: pick another track.');
-  const ct = res.headers.get('content-type') || '';
-  if (/text\/html|application\/json/i.test(ct)) throw new UserError('The link gave a web page, not an audio file.', 'Pick another track, or download it from its "listen" page and send me the file.');
-  const len = Number(res.headers.get('content-length') || 0);
-  if (len > MAX_BYTES) throw new UserError(`The file is too large (${Math.round(len / 1e6)} MB).`, 'Pick a shorter track.');
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > MAX_BYTES) throw new UserError('The file is too large.', 'Pick a shorter track.');
-  if (buf.length < 2000) throw new UserError('The download was empty.', 'Pick another track.');
-  const file = destBase + extFor(ct, filetype);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, buf);
-  return file;
 }
 
 /** Duration via ffprobe when available; null if not installed. Throws if the file is not audio. */
@@ -212,45 +180,62 @@ function toMp3(file) {
   return file;
 }
 
-export function creditsMarkdown(existing, entry) {
-  const head = '# Credits\n\nMusic and sounds used in this video. Keep these lines with the video; CC BY and CC BY-SA need the\ncredit shown where the video is posted (caption, description or end card).\n\n';
-  const text = existing && existing.trim() ? existing.replace(/\s*$/, '\n') : head;
-  const line = `- ${entry.role}: ${entry.credit}`;
-  return text.includes(line) ? text : `${text}${line}\n`;
+async function trackById(id) {
+  if (/^inc-/i.test(id)) { const p = await pieceById(id); if (!p) throw new UserError('That track is no longer in the catalogue.', 'Search again.'); return p; }
+  if (/^ccm-\d+$/.test(id)) return normalizeCcmixter((await getJson(ccmixterUrl({ id: id.slice(4) }))).data?.[0] || {});
+  if (/^wm-\d+$/.test(id)) return fromCommons(commonsRecords((await getJson(commonsUrl({ id: id.slice(3), type: 'audio' }), { tries: 3 })).data)[0] || { mime: '' });
+  return normalizeTrack((await getJson(openverseItemUrl('audio', id))).data);
 }
 
-export async function get(args) {
+const placeOf = (at) => (at === undefined ? 0 : Number.isFinite(Number(at)) ? Number(at) : String(at));
+
+/** A built-in sound: written straight into the project. */
+function addOwnSound(id, args) {
+  const s = SOUNDS[id];
+  if (!s) throw new UserError(`No built-in sound "${id}".`, `Built-in sounds: ${Object.keys(SOUNDS).join(', ')}`);
+  if (!args.project) throw new UserError('Which project should the sound go in?', `studio music get own-${id} --project <dir> --at <scene id or seconds>`);
+  const proj = projectInfo(args.project); const pj = proj.pj; const file = projectSound(proj.dir, id); const at = placeOf(args.at);
+  pj.sfx = (Array.isArray(pj.sfx) ? pj.sfx : []).filter((x) => !(x.file === file && x.at === at));
+  pj.sfx.push({ file, at, volume: args.volume !== undefined ? Number(args.volume) : 0.6 });
+  writeJson(proj.file, pj);
+  const result = { file, seconds: s.seconds, title: s.title, at, needsCredit: false, project: proj.dir, warnings: [], next: `studio review "${proj.dir}"` };
+  printResult(result, args.json, (r) => `Added "${r.title}" at ${typeof r.at === 'number' ? `${r.at} s` : `the ${r.at} scene`}. No credit needed.\nNext: ${r.next}`);
+}
+
+async function get(args) {
   const id = args._[1];
-  if (!id || !/^[0-9a-f-]{20,}$/i.test(id)) throw new UserError('Which track? Give its id from `studio music search`.', 'Example: studio music get 3b4580e1-1454-4b4c-a03a-e03bf4af0849 --project <dir>');
+  if (/^own-/.test(id || '')) return addOwnSound(id.slice(4), args);
+  if (!id || !/^(inc-[a-z0-9]+|ccm-\d+|wm-\d+|[0-9a-f-]{20,})$/i.test(id)) throw new UserError('Which track? Give its id from `studio music search`.', 'Example: studio music get 3b4580e1-1454-4b4c-a03a-e03bf4af0849 --project <dir>');
   const sfx = args.as === 'sfx' || Boolean(args.sfx);
   const proj = args.project ? projectInfo(args.project) : null;
-  const t = normalizeTrack(await getJson(`${API}${encodeURIComponent(id)}/`));
+  const t = await trackById(id);
+  if (!t.file) throw new UserError('That track has no download link.', 'Pick another track.');
   if (!ALLOWED.has(t.license)) throw new UserError(`"${t.title}" is ${t.licenseName}, which does not allow use in ads or edits.`, 'Pick a CC0, Public Domain or CC BY track.');
-  if (!t.file) throw new UserError(`"${t.title}" has no download link.`, 'Pick another track.');
 
-  const role = sfx ? 'Sound effect' : 'Music';
   const name = `${sfx ? 'sfx' : 'music'}-${slugify(t.title, 40)}`;
   let destBase;
   if (proj) destBase = path.join(proj.dir, 'assets', 'audio', name);
   else if (args.out) destBase = path.resolve(expandHome(String(args.out))).replace(/\.[a-z0-9]{2,4}$/i, '');
   else destBase = path.join(process.cwd(), name);
 
-  say(`> Downloading "${t.title}" by ${t.creator} (${t.licenseName}, ${t.source})`);
-  let file = await download(t.file, destBase, t.filetype);
+  say(`> Downloading "${t.title}" by ${t.creator} (${t.licenseName}, ${t.source})...${/^inc-/.test(id) ? ' This site can take a minute.' : ''}`);
+  const { buffer, type } = await fetchFile(t.file, { what: 'track' });
+  let file = destBase + extFor(type, t.filetype);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, buffer);
   file = toMp3(file);
   const seconds = audioSeconds(file) ?? t.seconds;
   const warnings = [];
   if (t.shareAlike) warnings.push('CC BY-SA: credit the artist, and the video may have to be shared under CC BY-SA too. Check this is fine for the client.');
 
-  const creditEntry = { role, credit: t.credit };
   const credit = { title: t.title, creator: t.creator, license: t.licenseName, licenseUrl: t.licenseUrl, source: t.source, url: t.listen, needsCredit: t.needsCredit, line: t.credit };
-  let rel = file;
+  let rel = file; let credits = null;
   if (proj) {
     rel = path.relative(proj.dir, file).split(path.sep).join('/');
     const pj = proj.pj;
     if (sfx) {
-      pj.sfx = Array.isArray(pj.sfx) ? pj.sfx.filter((s) => s.file !== rel) : [];
-      const at = args.at === undefined ? 0 : (Number.isFinite(Number(args.at)) ? Number(args.at) : String(args.at));
+      const at = placeOf(args.at);
+      pj.sfx = Array.isArray(pj.sfx) ? pj.sfx.filter((s) => !(s.file === rel && s.at === at)) : [];
       pj.sfx.push({ file: rel, at, volume: args.volume !== undefined ? Number(args.volume) : 0.6, credit });
     } else {
       const old = pj.music || {};
@@ -259,15 +244,13 @@ export async function get(args) {
       if (len && seconds && seconds - (pj.music.start || 0) < len - 0.5) warnings.push(`The track (${fmtSeconds(seconds)}) is shorter than the video (${fmtSeconds(len)}); pick a longer one or shorten the video.`);
     }
     writeJson(proj.file, pj);
-    const cf = path.join(proj.dir, 'CREDITS.md');
-    writeText(cf, creditsMarkdown(isFile(cf) ? fs.readFileSync(cf, 'utf8') : '', creditEntry));
+    credits = writeCredits(proj.dir, pj);
   }
 
   const result = {
     file: proj ? rel : file, seconds, title: t.title, creator: t.creator, license: t.licenseName, source: t.source,
-    needsCredit: t.needsCredit, credit: t.credit, listen: t.listen, project: proj ? proj.dir : null,
-    credits: proj ? path.join(proj.dir, 'CREDITS.md') : null, warnings,
-    next: proj ? `studio build "${proj.dir}"` : 'Use the file in your edit (see ffmpeg-recipes.md for music under a voice).',
+    needsCredit: t.needsCredit, credit: t.credit, listen: t.listen, project: proj ? proj.dir : null, credits, warnings,
+    next: proj ? `studio review "${proj.dir}"` : `studio mix <video> --music "${file}"`,
   };
   printResult(result, args.json, (r) => [
     `Saved ${r.file}${r.seconds ? ` (${fmtSeconds(r.seconds)})` : ''}: "${r.title}" by ${r.creator}, ${r.license}, ${r.source}.`,
@@ -288,4 +271,3 @@ export async function cmdMusic(args) {
         'studio music search "upbeat corporate" [--length 20] [--sfx] [--license free|credit|sharealike] · studio music get <id> --project <dir> [--as sfx --at 2.5] [--start 4]');
   }
 }
-

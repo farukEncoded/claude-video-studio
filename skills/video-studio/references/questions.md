@@ -1,159 +1,212 @@
-# Question payloads
+# Questions
 
-Rules: one AskUserQuestion call per round, at most 4 questions, 2–4 options each (the tool adds "Other" for free
-text). Drop every question the request, the defaults or the context already answers. Put the person's default
-first, labelled "(Recommended)". Headers are at most 12 characters. Keep labels to 1–5 words.
+One AskUserQuestion call per round: at most 4 questions, 2–4 options each (the tool adds "Other" for free text).
+Drop every question that the request, the defaults or the material already answers. Best option first, marked
+"(Recommended)": normally the person's default. Headers up to 12 characters, labels 1–5 words. Write questions and
+options in the person's language.
 
-Without AskUserQuestion, ask the same round as one short numbered list:
+No AskUserQuestion? One short numbered list for the whole round:
 
 ```
-Quick choices (reply like "1a 2b 3 4a", or in your own words):
+Quick choices (answer like "1a 2b 3 4a", or in your own words):
 1. Type: a) Ad (recommended) b) Promo c) Intro d) Explainer
-2. Platform: a) Reels/TikTok/Shorts 9:16 (recommended) b) Feed 4:5 c) YouTube 16:9 d) Square
+2. Where: a) Reels/TikTok/Shorts (recommended) b) Feed c) YouTube d) Square
 3. Length: a) 15 s b) 20 s (recommended) c) 30 s
 4. Language: a) English (recommended) b) other: ___
 ```
 
-## Q0 — what to do (only when the request does not say)
+## Q0: where to start (only when the request does not say)
 
 ```json
 {"questions":[{"question":"What would you like to do?","header":"Start","multiSelect":false,"options":[
- {"label":"Create a video (Recommended)","description":"An ad, promo, intro or explainer from your website, script or files"},
- {"label":"Edit a video I have","description":"Cut pauses, add captions or a logo, resize for other platforms"},
- {"label":"Change my defaults","description":"Language, platforms, brand colours, voice, style"},
- {"label":"Check or install tools","description":"See what is installed and fix what is missing"}]}]}
+ {"label":"Make a video (Recommended)","description":"From your website, a few notes, photos or a script"},
+ {"label":"Edit a video I have","description":"Clips, captions, pauses out, music, other sizes"},
+ {"label":"Change my last video","description":"<title of recent[0]>: words, colours, music, length"},
+ {"label":"Show me ideas","description":"What people make, with prompts you can copy"}]}]}
 ```
+No `recent` project → use "Set my defaults" (brand colour, language, platforms) instead of the third option.
 
-## Round A — what are we making
+**Ideas:** ask "What is it for?" in chat (one line: business, channel or occasion), run `studio ideas "<answer>"`, and
+offer the top three as options: label = the title, description = what they need to send. Their pick fills type,
+platform and length; go straight to Material.
+
+## Round A: what
 
 ```json
 {"questions":[
  {"question":"What kind of video?","header":"Type","multiSelect":false,"options":[
-  {"label":"Ad (Recommended)","description":"Paid social ad: stop the scroll, show the offer, one call to action"},
-  {"label":"Promo / launch","description":"A product or offer launch with a little story"},
-  {"label":"Intro / logo reveal","description":"3–8 s brand opener for YouTube or a website"},
-  {"label":"Explainer","description":"How it works in 3 steps, calm voice"}]},
- {"question":"Where will it run?","header":"Platform","multiSelect":true,"options":[
-  {"label":"Reels / TikTok / Shorts (Recommended)","description":"Vertical 9:16, 1080x1920"},
-  {"label":"Instagram / Facebook feed","description":"Portrait 4:5, 1080x1350"},
-  {"label":"YouTube / website","description":"Landscape 16:9, 1920x1080"},
-  {"label":"Square","description":"1:1, 1080x1080, any feed"}]},
+  {"label":"Ad (Recommended)","description":"Stops the scroll, shows the offer, one call to action"},
+  {"label":"Photo video","description":"Your photos with a title, gentle movement and music"},
+  {"label":"Intro / logo opener","description":"3–8 seconds for a channel or website"},
+  {"label":"Explainer","description":"How it works in three steps, calm voice"}]},
+ {"question":"Where will people see it?","header":"Platform","multiSelect":true,"options":[
+  {"label":"Reels / TikTok / Shorts (Recommended)","description":"Vertical 9:16"},
+  {"label":"Instagram / Facebook feed","description":"Portrait 4:5"},
+  {"label":"YouTube / website","description":"Wide 16:9"},
+  {"label":"Square","description":"1:1, any feed"}]},
  {"question":"How long?","header":"Length","multiSelect":false,"options":[
-  {"label":"20 seconds (Recommended)","description":"Hook, benefits, proof, call to action"},
-  {"label":"15 seconds","description":"Hook, one benefit, call to action"},
-  {"label":"30 seconds","description":"Room for proof and an offer"},
-  {"label":"6 seconds","description":"Bumper: one message and the logo"}]},
- {"question":"Which language for the voice and text?","header":"Language","multiSelect":false,"options":[
-  {"label":"English (Recommended)","description":"Your default. Pick Other to list several (e.g. en, es, bn): each becomes its own version"},
+  {"label":"20 seconds (Recommended)","description":"Opening, benefits, call to action"},
+  {"label":"15 seconds","description":"One message"},
+  {"label":"30 seconds","description":"Room for proof and an offer"}]},
+ {"question":"Which language in the video?","header":"Language","multiSelect":false,"options":[
+  {"label":"English (Recommended)","description":"Several? Pick Other and list them; each becomes its own version"},
   {"label":"Spanish","description":"Español"},
   {"label":"Hindi","description":"हिन्दी"}]}]}
 ```
+Lengths come from the type's `lengthChoices` (`presets/video-types.json`). Offer promo, demo and announcement when the
+request points that way. Languages: their default first, then the one they write in, then likely ones for their market.
+Platform ids: reels, tiktok, shorts, stories, whatsapp, feed, linkedin, youtube, website, square, x.
 
-Fill length options from the type's `lengthChoices` (`presets/video-types.json`), the default first. Fill the
-language options from their defaults and recent choices; the person can always type any language under Other.
-Map platform labels back to ids: reels, tiktok, shorts, stories, whatsapp, feed, linkedin, youtube, website,
-square, x (`presets/platforms.json`).
+## Material (plain chat, not a menu)
 
-## Context (plain chat, not a menu)
+> Send me what I should use, in any form: your website, a few notes or a script, and photos, logo, footage or music
+> as files or a folder. I'll read it and only ask about what is missing.
 
-> Send me what I should use, in any form: your website, a script or a few notes, and files or a folder (logo,
-> product photos, footage, music). I'll read it and only ask about what is missing.
+## Round B: feel
 
-## Round B — how should it feel
-
-Ask only what matters for this video (an intro needs no voice question; no footage → no B-roll question).
+Ask only what matters here (an intro has no voice; a photo video has no voice and always wants music).
 
 ```json
 {"questions":[
- {"question":"Voice-over?","header":"Voice","multiSelect":false,"options":[
-  {"label":"AI voice (Recommended)","description":"Natural voice in your language; female, warm and confident by default"},
-  {"label":"My recorded voice","description":"Send an audio or video file; I clean the pauses and time the captions to it"},
-  {"label":"No voice","description":"Music and on-screen text only (most social videos play muted)"}]},
+ {"question":"Who speaks?","header":"Voice","multiSelect":false,"options":[
+  {"label":"AI voice (Recommended)","description":"Natural voice in the video's language, with captions"},
+  {"label":"My own voice","description":"Send a recording; I cut the pauses and time everything to it"},
+  {"label":"No voice","description":"Music and text on screen; most social videos are watched muted"}]},
  {"question":"Music?","header":"Music","multiSelect":false,"options":[
-  {"label":"Find free music for me (Recommended)","description":"I search free libraries for tracks that allow ads, you pick one, I download it and keep the credit"},
-  {"label":"I'll send a track","description":"Any track you have the rights to; I set the level under the voice and the fades"},
-  {"label":"No music","description":"Voice and on-screen text only"}]},
- {"question":"Look?","header":"Look","multiSelect":false,"options":[
-  {"label":"My brand (Recommended)","description":"Colours, font and logo from your website or files"},
-  {"label":"Bold & punchy","description":"Big type, high contrast, fast"},
-  {"label":"Clean & minimal","description":"Light, calm, lots of space"},
-  {"label":"Premium / luxury","description":"Serif type, dark and gold, slow and elegant"}]},
- {"question":"How much polish?","header":"Effort","multiSelect":false,"options":[
-  {"label":"Standard (Recommended)","description":"3 hook options, a frame review, high-quality render"},
-  {"label":"Quick draft","description":"Fastest path to a first cut, draft render"},
-  {"label":"Polished","description":"Hooks, two variants to A/B test, extra QC, delivery quality"}]}]}
+  {"label":"Find free music (Recommended)","description":"Three tracks to listen to, all allowed in ads"},
+  {"label":"Music and soft sounds","description":"The same, plus quiet whooshes and clicks on scene changes"},
+  {"label":"I'll send a track","description":"One you have the rights to"},
+  {"label":"No music","description":"Voice and text only"}]},
+ {"question":"Which look?","header":"Look","multiSelect":false,"options":[
+  {"label":"Show me three (Recommended)","description":"Your own video in three looks on one picture; you pick"},
+  {"label":"My brand","description":"Colours, font and logo from your website or files"},
+  {"label":"Bold","description":"Big type, strong contrast"},
+  {"label":"Calm and elegant","description":"Lots of space, slower"}]},
+ {"question":"How much polish?","header":"Polish","multiSelect":false,"options":[
+  {"label":"Standard (Recommended)","description":"You approve the pictures, then I render"},
+  {"label":"Quick draft","description":"Fastest first version"},
+  {"label":"Best quality","description":"Extra checks, two versions to test against each other"}]}]}
 ```
+Brand website or logo known → "My brand" first. Looks: bold, minimal, luxury, playful, tech, corporate, brand.
+"Calm and elegant" is `minimal` for services, `luxury` for premium goods.
+Polish → effort: Quick draft = quick, Standard = standard, Best quality = polished.
 
-Other looks (playful, tech, corporate) are available under Other or when the brand suggests them.
+## Plan and opening line (one round)
+
+First show, in chat: the plan in five lines (type and length · where · the one message · offer and call to action ·
+voice, music, look) and the script, line by line. Three opening lines of 6 words or fewer, each from another angle.
+
+```json
+{"questions":[
+ {"question":"Which opening line?","header":"Opening","multiSelect":false,"options":[
+  {"label":"<line 1> (Recommended)","description":"Shows the result"},
+  {"label":"<line 2>","description":"Names the problem"},
+  {"label":"<line 3>","description":"Starts with the offer"}]},
+ {"question":"Make it like this?","header":"Plan","multiSelect":false,"options":[
+  {"label":"Yes, make it (Recommended)","description":"I build it and show you pictures before the final render"},
+  {"label":"Change something","description":"Tell me what"}]}]}
+```
+Best quality: the two unused lines become `variants` (`studio render <p> --variants`). Quick draft: no question; pick
+one and say which.
+
+## Free photos (after `studio photos search`)
+
+Show the numbered sheet, then ask in chat: "Which numbers?" (several are fine). `studio photos get <id> --project <p>
+--as hero|proof|photo`. Say that free stock is a stand-in: their own photos sell better.
+
+## Which look (after `studio looks <p>`)
+
+Show the sheet first. Use the labels and summaries it returns.
+
+```json
+{"questions":[{"question":"Which look?","header":"Look","multiSelect":false,"options":[
+ {"label":"1. <label> (Recommended)","description":"<summary>"},
+ {"label":"2. <label>","description":"<summary>"},
+ {"label":"3. <label>","description":"<summary>"}]}]}
+```
 
 ## Pick a track (after `studio music search`)
 
-First list the top 3 in the message, one line each with its `listen` link so they can hear it:
-`1. Upbeat Corporate - Soundrider/Dope · 1:40 · CC BY (credit in the post) · https://www.jamendo.com/track/1670486`
+List three in chat, one line each, with the link so they can listen:
+`1. Morning · Kevin MacLeod · 2:33 · credit line needed · https://incompetech.com/…`
 
 ```json
-{"questions":[{"question":"Which track should I use?","header":"Music","multiSelect":false,"options":[
-  {"label":"1. Upbeat Corporate (Recommended)","description":"Soundrider/Dope · 1:40 · CC BY: credit line goes in the post"},
-  {"label":"2. Corporate Music","description":"Ruslan Latypov · 2:27 · CC BY"},
-  {"label":"3. The Corporate Upbeat","description":"Soundrider/Dope · 2:01 · CC BY"},
-  {"label":"Search again","description":"Tell me other words: mood, genre, instrument, tempo"}]}]}
+{"questions":[{"question":"Which track?","header":"Music","multiSelect":false,"options":[
+ {"label":"1. <title> (Recommended)","description":"<mood> · <length> · <credit needed or free>"},
+ {"label":"2. <title>","description":"…"},
+ {"label":"3. <title>","description":"…"},
+ {"label":"Search again","description":"Tell me the mood or an instrument"}]}]}
 ```
-Recommend the best fit (long enough, matching mood, CC0 first when equal). "Other" lets them paste their own file.
+Download and wire it in only after their pick.
 
-## Brief confirmation
+## Before rendering
+
+Show the review sheet, then:
 
 ```json
-{"questions":[{"question":"Make it like this?","header":"Brief","multiSelect":false,"options":[
- {"label":"Yes, make it (Recommended)","description":"I write the script and build the first version"},
- {"label":"Change something","description":"Tell me what to change"}]}]}
+{"questions":[{"question":"Render it like this?","header":"Render","multiSelect":false,"options":[
+ {"label":"Yes, render (Recommended)","description":"Final video for <platforms>"},
+ {"label":"Change something","description":"Words, colours, photos, music, order"},
+ {"label":"Show other looks","description":"The same video in three looks"}]}]}
 ```
 
-## Hooks (standard and polished effort)
-
-Write three hooks from different angles (problem, result, curiosity or offer), each 6 words or fewer, then:
+## What next (after delivering)
 
 ```json
-{"questions":[{"question":"Which opening line?","header":"Hook","multiSelect":false,"options":[
- {"label":"<hook 1> (Recommended)","description":"Angle: result"},
- {"label":"<hook 2>","description":"Angle: problem"},
- {"label":"<hook 3>","description":"Angle: offer"}]}]}
+{"questions":[{"question":"What next?","header":"Next","multiSelect":false,"options":[
+ {"label":"It's done (Recommended)","description":"Files are ready to post"},
+ {"label":"Change something","description":"A word, colour, photo or the music: quick"},
+ {"label":"Another language","description":"Same video, new voice and text"},
+ {"label":"Another size","description":"Feed, YouTube or square"}]}]}
 ```
+After the first finished video, ask once in chat whether to keep the brand, platform and language as defaults.
 
-Polished: the unused hooks become `variants` in project.json for an A/B render.
-
-## Missing language voice (no key, language without Kokoro)
+## Missing language voice (no free voice, no key)
 
 ```json
 {"questions":[{"question":"<Language> needs an online voice. How should we do it?","header":"Voice","multiSelect":false,"options":[
- {"label":"Add a free Gemini key (Recommended)","description":"Natural voice in <Language>; takes 2 minutes, free tier"},
- {"label":"Use ElevenLabs","description":"Premium voices, exact word timing; needs an ElevenLabs key"},
- {"label":"My recorded voice","description":"Send a recording in <Language>"},
- {"label":"No voice","description":"Music + on-screen text in <Language>"}]}]}
+ {"label":"Free Gemini key (Recommended)","description":"Natural <Language> voice; about 2 minutes to get the key"},
+ {"label":"ElevenLabs key","description":"Premium voices, exact word timing"},
+ {"label":"My own voice","description":"Send a recording in <Language>"},
+ {"label":"No voice","description":"Music and <Language> text on screen"}]}]}
 ```
 
 ## Key window
 
 ```json
 {"questions":[{"question":"Add your Gemini key now?","header":"Key","multiSelect":false,"options":[
- {"label":"Open the key window (Recommended)","description":"A small private window opens; paste the key there. It is never shown in chat"},
- {"label":"I'll add it later","description":"Continue with another voice option for now"}]}]}
+ {"label":"Open the key window (Recommended)","description":"A small private window; paste the key there. It never appears in chat"},
+ {"label":"Later","description":"Use another voice for now"}]}]}
 ```
 
 ## Edit: what to do
 
 ```json
-{"questions":[{"question":"What should I do with the video?","header":"Edit","multiSelect":true,"options":[
- {"label":"Add captions","description":"Word-by-word captions from the speech, in its language"},
- {"label":"Cut pauses","description":"Remove silences and dead air"},
- {"label":"Resize for platforms","description":"9:16, 4:5, 16:9 or 1:1 versions, loudness fixed"},
- {"label":"Add logo or end card","description":"Logo in the corner, intro or end card with the call to action"}]}]}
+{"questions":[{"question":"What should I do with it?","header":"Edit","multiSelect":true,"options":[
+ {"label":"Short clips from it","description":"I find the best moments; you choose"},
+ {"label":"Captions","description":"Word by word, from the speech; your logo if you like"},
+ {"label":"Cut the pauses","description":"Silences and dead air out"},
+ {"label":"Other sizes or music","description":"Vertical, feed, wide, square; music under the speech"}]}]}
+```
+
+**Moments for clips** (after `studio transcript`): show the best three to five in chat with times, length and first
+line, then one multiSelect question "Which clips?" with them as options.
+
+## Update
+
+```json
+{"questions":[{"question":"Version <latest> is out (you have <installed>). Update now?","header":"Update","multiSelect":false,"options":[
+ {"label":"Update now (Recommended)","description":"<the change that matters most to them>. Your settings, keys and videos stay"},
+ {"label":"Later","description":"I ask again in a week"},
+ {"label":"Skip this version","description":"I stay quiet until the next one"}]}]}
 ```
 
 ## Setup
 
 ```json
 {"questions":[{"question":"Install the video tools now?","header":"Setup","multiSelect":false,"options":[
- {"label":"Install core (Recommended)","description":"FFmpeg, HyperFrames and its render browser (~250 MB)"},
- {"label":"Core + voice and captions","description":"Adds free local AI voice (Kokoro) and speech-to-text (~1 GB)"},
+ {"label":"Install (Recommended)","description":"FFmpeg, HyperFrames and its browser: about 250 MB, free"},
+ {"label":"With voice and captions","description":"Adds a free AI voice and speech-to-text: about 1 GB, free"},
  {"label":"Not now","description":"Nothing is installed"}]}]}
 ```
+Use the sizes from `studio setup --json`.

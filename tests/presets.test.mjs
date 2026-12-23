@@ -36,9 +36,10 @@ test('presets parse and reference each other correctly', () => {
   for (const p of defaults.platforms) assert.ok(plat.platforms[p], `default platform ${p}`);
   for (const l of defaults.languages) assert.ok(langs[l], `default language ${l}`);
   for (const [id, t] of Object.entries(types)) {
-    assert.ok(fs.existsSync(path.join(SKILL, 'templates', t.template, 'index.html')), `${id}: template ${t.template}`);
     for (const p of t.platforms) assert.ok(plat.platforms[p], `${id}: platform ${p}`);
     assert.ok(t.lengthChoices.includes(t.defaultLength), `${id}: defaultLength in lengthChoices`);
+    if (t.template === 'montage') continue; // written by scripts/lib/montage.mjs from the photos, so it has no template folder
+    assert.ok(fs.existsSync(path.join(SKILL, 'templates', t.template, 'index.html')), `${id}: template ${t.template}`);
     const { html } = templateVars(t.template);
     for (const s of t.scenes.map((x) => x.replace(/\?$/, ''))) assert.ok(html.includes(`<!-- vs:scene ${s} -->`), `${id}: scene ${s} in template`);
   }
@@ -53,6 +54,30 @@ test('presets parse and reference each other correctly', () => {
     if (l.kokoro) assert.ok((l.kokoro.female || l.kokoro.male) && l.kokoro.lang, `${id}: kokoro voices`);
     assert.ok(l.kokoro || l.gemini || l.elevenlabs, `${id}: at least one voice`);
   }
+});
+
+test('ideas point to things that exist and have a prompt people can paste', () => {
+  const types = json('presets/video-types.json').types;
+  const plat = json('presets/platforms.json').platforms;
+  const { cases } = json('presets/use-cases.json');
+  assert.ok(cases.length >= 12);
+  assert.equal(new Set(cases.map((c) => c.id)).size, cases.length, 'ids are unique');
+  for (const c of cases) {
+    assert.ok(c.title && c.words?.length && c.send?.length && c.prompt?.length > 20, `${c.id}: title, words, send, prompt`);
+    if (c.job === 'create') assert.ok(types[c.type], `${c.id}: type ${c.type}`);
+    else assert.ok(['clips', 'captions', 'export'].includes(c.type), `${c.id}: editing job ${c.type}`);
+    for (const p of c.platforms || []) assert.ok(plat[p], `${c.id}: platform ${p}`);
+  }
+});
+
+test('every place that names the version says the same', () => {
+  const root = path.resolve(SKILL, '..', '..');
+  const { version, repo, tools } = json('version.json');
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  assert.match(tools.hyperframes, /^\d+\.\d+\.\d+$/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, '.claude-plugin', 'plugin.json'), 'utf8')).version, version, 'plugin.json');
+  assert.equal(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').match(/^## (\d+\.\d+\.\d+)/m)[1], version, 'the newest CHANGELOG entry');
+  assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').includes(`github.com/${repo}`), 'README links the repo');
 });
 
 test('templates declare valid variables and keep the markers build needs', () => {

@@ -1,39 +1,47 @@
 # AGENTS.md — claude-video-studio
 
 ## Purpose
-Open-source agent skill (`video-studio`) that turns Claude Code (or any skills-capable agent) into an
-interactive video studio: create ads, promos, intros and explainers, or edit existing videos, with a guided
-question flow, saved default presets, multi-language voice and captions, and a one-command installer for the
-video toolchain (Node 22, FFmpeg, HyperFrames, Chrome headless, optional Kokoro/Whisper, optional API keys).
+Open-source agent skill (`video-studio`) that turns Claude Code (or any skills-capable agent) into an interactive video
+studio: ads, promos, intros, explainers, photo videos, clips from long videos, captions and exports. Guided questions with
+saved defaults, voice and captions in 31 languages, free music and photos, self-update, and a one-line install.
 
 ## Layout
+- `INSTALL.md` — how Claude installs it for someone and guides the first video. `README.md` opens with the line to paste.
 - `skills/video-studio/SKILL.md` — the skill (interactive router). Keep it under ~300 lines; detail goes in `references/`.
-- `skills/video-studio/references/` — create flow, edit flow, question payloads, ad craft, languages, platforms, recipes.
-- `skills/video-studio/presets/` — JSON data the flow and scripts share (defaults, video types, platforms, styles, languages).
-- `skills/video-studio/templates/` — HyperFrames starter projects (`ad`, `intro`), aspect-agnostic, variable-driven.
-- `skills/video-studio/scripts/studio.mjs` — zero-dependency Node CLI (doctor, setup, keys, config, new, context, tts,
-  music, build, check, render, caption, cut-silence, export…); modules in `scripts/lib/` (`edit.mjs` = caption overlay
-  projects, `music.mjs` = free music/sfx search + download via Openverse, licences that allow ads only).
+- `skills/video-studio/references/` — questions, create / change / edit flow, sound, languages, platforms, setup, checklist.
+- `skills/video-studio/presets/` — JSON data shared by skill and scripts: defaults, video types, platforms, styles,
+  languages, use cases, music list (written by `tools/music-picks.mjs`).
+- `skills/video-studio/templates/` — HyperFrames projects `ad` (six layouts) and `intro`; photo videos come from `montage.mjs`.
+- `skills/video-studio/version.json` — version, repo and the pinned HyperFrames version.
+- `skills/video-studio/scripts/studio.mjs` — zero-dependency Node CLI; commands live in `scripts/lib/`:
+  `start` (start, ideas) · `update` · `project` (new, build, check, render, clone) · `montage` · `voice` + `tts` · `revise` (set, undo,
+  still, looks, review) · `words` · `clips` (transcript, clip, join, mix) · `edit` (caption) · `media` (probe, sheet, cut, export) ·
+  `music` + `catalog` + `sounds` · `photos` · `library` (licences, open libraries) · `colors` · `context` · `doctor`, `setup`, `keys`, `config`.
 - `skills/video-studio/scripts/bootstrap.{ps1,sh}` — installs Node 22 + FFmpeg, then runs `studio.mjs setup`.
 - `install.{ps1,sh}` — one-line installer: copies the skill into the agent skill folders, then bootstraps.
-- `.claude-plugin/` — `marketplace.json` + `plugin.json` + `icon.png`: the repo is a one-plugin Claude Code marketplace
-  (`video-studio@video-studio`); the skill is auto-discovered from `skills/`.
-- `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE` (MIT), `.github/workflows/ci.yml` (tests on 3 OSes).
-- `tests/` — `node --test` unit tests for the scripts.
+- `.claude-plugin/` — the repo is a one-plugin Claude Code marketplace (`video-studio@video-studio`).
+- `tests/` — `node --test` unit tests; `tests/real/first-video.mjs` makes a real video with an installed skill.
+- `tools/` — `pack.mjs` (release ZIP), `music-picks.mjs`. `docs/` — tool study, pictures for the README.
+- `.github/workflows/` — `ci.yml` (unit tests on 3 OSes), `real-video.yml` (installer + real video on clean machines),
+  `release.yml` (tag `vX.Y.Z` → release with `video-studio.zip`).
 
 ## Commands
 - Tests: `node --test "tests/*.test.mjs"` (a bare folder argument fails on Node 22)
 - Validate the plugin: `claude plugin validate .`
 - Installer dry run: `powershell -File install.ps1 -PlanOnly -NoClaude -Target <dir>` · `bash install.sh --plan --no-claude --target <dir>`
-- Doctor: `node skills/video-studio/scripts/studio.mjs doctor`
-- Lint a template: `cd <project> && hyperframes check`
+- Doctor: `node skills/video-studio/scripts/studio.mjs doctor` · all commands: `… studio.mjs help`
+- A real video, start to finish (needs the video tools): `node tests/real/first-video.mjs skills/video-studio <work folder> [--voice]`
+- Release: raise `version.json`, `plugin.json` and `CHANGELOG.md` together, then tag (see CONTRIBUTING.md)
+- Try things without touching your own settings: set `VIDEO_STUDIO_HOME` to an empty folder
 
 ## Conventions
 - Scripts: Node >= 22, ESM, no npm dependencies, cross-platform (Windows, macOS, Linux). Never print secrets.
 - Every command that agents parse supports `--json`.
 - Secrets live only in `~/.video-studio/.env` (or the process env); never in the repo, presets or `.ai/`.
 - Presets are data, not code; the skill reads them, the scripts read them.
-- Templates must pass `hyperframes check` with 0 errors at 9:16, 16:9, 1:1 and 4:5.
+- Templates must pass `studio check` with 0 errors at 9:16, 16:9, 1:1 and 4:5, in every style.
+- Write for people who have never seen a terminal: plain words in everything they read, no jargon in questions.
+- Free media: only licences that allow ads and changes, always with the credit line.
 
 ## Roles
 None assigned. Do what the user asks; follow the shared protocol.

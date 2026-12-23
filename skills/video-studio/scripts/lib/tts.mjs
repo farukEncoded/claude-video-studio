@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import {
-  runCapture, printResult, say, UserError, round, readJson, writeJson, loadPreset, studioHome, isFile,
+  runCapture, printResult, say, UserError, round, readJson, writeJson, loadPreset, studioHome, isFile, SCRIPTS_DIR,
 } from './util.mjs';
 import { requireFfmpeg, hyperframes, findPython, toolEnv, findHyperframes } from './tools.mjs';
 import { getKey } from './env.mjs';
@@ -74,18 +75,46 @@ async function kokoroLines(lines, opts, work) {
   const py = findPython({ needKokoro: true });
   if (!py) throw new UserError('The free Kokoro voice is not installed.', 'studio.mjs setup --with voice --yes');
   const env = toolEnv({ HYPERFRAMES_PYTHON: py.path });
-  const files = [];
-  for (let i = 0; i < lines.length; i++) {
-    const raw = path.join(work, `line-${i}.raw.wav`);
-    const clean = path.join(work, `line-${i}.wav`);
-    say(`  line ${i + 1}/${lines.length}: ${lines[i].text.slice(0, 60)}`);
-    const a = [opts.speed ? ['-s', String(opts.speed)] : [], opts.kokoroLang ? ['-l', opts.kokoroLang] : []].flat();
-    const r = await hyperframes(['tts', lines[i].text, '-v', opts.voice, ...a, '-o', raw], { env, timeout: 600000 });
-    if (r.code !== 0 || !isFile(raw)) throw new UserError(`Kokoro failed on line ${i + 1}: ${(r.stderr || r.stdout).trim().slice(-400)}`);
-    trimSilence(ffmpeg, raw, clean);
-    files.push(clean);
-  }
+  const files = lines.map((_, i) => path.join(work, `line-${i}.wav`));
+  const a = [opts.speed ? ['-s', String(opts.speed)] : [], opts.kokoroLang ? ['-l', opts.kokoroLang] : []].flat();
+  const raw = lines.map((_, i) => path.join(work, `line-${i}.raw.wav`));
+  const show = (i) => say(`  line ${i + 1}/${lines.length}: ${lines[i].text.slice(0, 60)}`);
+  const speakOne = async (i) => {
+    show(i);
+    const r = await hyperframes(['tts', lines[i].text, '-v', opts.voice, ...a, '-o', raw[i]], { env, timeout: 600000 });
+    if (r.code !== 0 || !isFile(raw[i])) throw new UserError(`Kokoro failed on line ${i + 1}: ${(r.stderr || r.stdout).trim().slice(-400)}`);
+  };
+  // Loading the voice takes longer than speaking, so all lines share one load. HyperFrames speaks the first line on
+  // a new computer (it downloads and checks the voice files) and any line the shared run could not do.
+  if (!voiceFiles() && lines.length) await speakOne(0);
+  const shared = voiceFiles();
+  const rest = lines.map((_, i) => i).filter((i) => !isFile(raw[i]));
+  if (shared && rest.length) await speakTogether(py.path, { ...shared, voice: opts.voice, speed: Number(opts.speed) || 1, lang: opts.kokoroLang === 'zh' ? 'cmn' : opts.kokoroLang || '', lines: rest.map((i) => ({ text: lines[i].text, out: raw[i] })) }, work, env, (n) => show(rest[n - 1]));
+  for (const i of rest) if (!isFile(raw[i])) await speakOne(i);
+  lines.forEach((_, i) => trimSilence(ffmpeg, raw[i], files[i]));
   return files;
+}
+
+/** The Kokoro files HyperFrames has downloaded, or null. */
+function voiceFiles() {
+  const base = path.join(process.env.HYPERFRAMES_CACHE_DIR || path.join(os.homedir(), '.cache', 'hyperframes'), 'tts');
+  const model = path.join(base, 'models', 'kokoro-v1.0.onnx'); const voices = path.join(base, 'voices', 'voices-v1.0.bin');
+  return isFile(model) && isFile(voices) ? { model, voices } : null;
+}
+
+/** Speak many lines in one Python run. A failure is not an error here: missing files are spoken one by one afterwards. */
+function speakTogether(python, job, work, env, done) {
+  const file = path.join(work, 'kokoro-job.json');
+  writeJson(file, job);
+  return new Promise((resolve) => {
+    const child = spawn(python, [path.join(SCRIPTS_DIR, 'kokoro_lines.py'), file], { env: { ...env, PYTHONIOENCODING: 'utf-8', ORT_DISABLE_TELEMETRY: '1' }, windowsHide: true });
+    const timer = setTimeout(() => child.kill(), 120000 + job.lines.length * 60000);
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; let nl; while ((nl = out.indexOf('\n')) >= 0) { const n = Number(out.slice(0, nl)); out = out.slice(nl + 1); if (n) done(n); } });
+    child.stderr.resume();
+    child.on('error', () => { clearTimeout(timer); resolve(false); });
+    child.on('close', (code) => { clearTimeout(timer); resolve(code === 0); });
+  });
 }
 
 async function geminiModels(key) {
@@ -194,6 +223,11 @@ export function linesFromAlignment(lines, text, al) {
 
 export async function cmdTts(args) {
   if (args.listVoices) return listVoices(args);
+  printResult(await speak(args), args.json, (r) => `Voice: ${r.audio} (${r.duration}s, ${r.provider}/${r.voice})\nTiming: ${r.timing}`);
+}
+
+/** Speaks a script and returns where the sound and its timing are. */
+export async function speak(args) {
   let lines;
   if (args.script) lines = parseScript(fs.readFileSync(path.resolve(args.script), 'utf8'));
   else if (args.text) lines = parseScript(String(args.text));
@@ -292,8 +326,7 @@ export async function cmdTts(args) {
   };
   writeJson(timingFile, timing);
   try { fs.rmSync(work, { recursive: true, force: true }); } catch { /* ignore */ }
-  printResult({ audio: outWav, timing: timingFile, duration, provider, voice, model, language: lang.code, lines: timedLines.length }, args.json,
-    (r) => `Voice: ${r.audio} (${r.duration}s, ${r.provider}/${r.voice})\nTiming: ${r.timing}`);
+  return { audio: outWav, timing: timingFile, duration, provider, voice, model, language: lang.code, lines: timedLines.length };
 }
 
 async function listVoices(args) {

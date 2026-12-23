@@ -1,123 +1,121 @@
-# Create flow in detail
+# Creating a video, in detail
 
-`studio` = `node "<skill>/scripts/studio.mjs"`. `<p>` = the project folder `new` printed.
+`studio` = `node "<skill>/scripts/studio.mjs"` · `<p>` = the project folder that `new` returns · `<staging>` =
+`<outputDir>/_staging/<slug>`.
 
-## 1. Collect
+## 1. Material
 
-- Round A and B answers (`questions.md`), title (from the request, else "<brand> <type>").
-- Context: `studio context <sources...> --out <staging>/context --json`. Sources can be mixed: URLs, folders,
-  files, or quoted notes. `<staging>` can be `<outputDir>/_staging/<slug>`; `new --context` copies it into the
-  project. Read `CONTEXT.md` and pick:
-  - brand name, website, CTA wording, colours (hex), fonts, logo file (`likelyLogo`), product images;
-  - every claim, price, number and quote, with its source: only these may appear on screen or in the voice.
-- If the website is the only source and it looks thin, ask for the offer and one proof point, nothing more.
+`studio context <sources...> --out <staging>/context --json`: URLs, folders, files and quoted notes can be mixed
+(`--capture` adds a website screenshot). Read `CONTEXT.md` and take from it:
+
+- brand name, website, colours (hex), fonts, `likelyLogo`, product pictures, the words on their buttons;
+- every claim, price, number and quote **with its source**: only these may appear on screen or in the voice.
+
+A thin website → ask for the offer and one true proof point, nothing more. No pictures: `studio photos search`
+(`voice-music-captions.md` has the licence rules), or build it with type only: all looks work without photos.
 
 ## 2. brief.json
-
-Write it next to the staging context (any path works; media paths may be absolute or relative to the brief).
 
 ```json
 {
   "settings": { "type": "ad", "platform": "reels,feed", "length": 20, "lang": "en", "style": "brand",
                 "voice": "ai", "gender": "female", "tone": "warm, confident", "music": "upbeat",
-                "captions": "on", "effort": "standard" },
+                "sounds": "on", "captions": "on", "effort": "standard" },
   "brand": { "name": "Sunny & Co", "website": "https://sunny.example", "colors": ["#FF5A1F", "#101014", "#FFFFFF"],
              "logo": "C:/path/logo.png", "cta": "Shop Now" },
-  "look": { "radius": 28 },
   "media": { "heroImage": "C:/path/product.jpg", "proofImage": "", "backgroundVideo": "" },
-  "copy": { "hookLine1": "Linen that breathes", "hookLine2": "30% off this week" },
+  "copy": { "hookLine1": "Linen that breathes", "hookLine2": "30% off this week",
+            "point1": "Cool in any heat", "ctaText": "Shop Now", "ctaSub": "sunny.example" },
   "brief": { "goal": "Sell the summer linen line", "audience": "Women 25-45 in warm cities",
              "message": "Linen that keeps you cool, 30% off", "cta": "Shop Now",
              "claims": ["30% off until Sunday (website)", "Free shipping (website)"],
-             "context": ["https://sunny.example", "C:/path/brand-folder"], "notes": "" }
+             "context": ["https://sunny.example"], "notes": "" }
 }
 ```
 
-- `settings` = any `new` flag. `voice`: ai | recorded | none. `captions`: on | off.
-- `brand.colors`: `[accent, background, text]`; one colour is enough (the accent). Background and text are kept
-  readable automatically.
-- `look`: overrides any look variable (bg, bg2, ink, muted, accent, accentInk, fontDisplay, fontBody, textCase,
-  radius, motionSpeed).
-- `media`: logo → `assets/brand/`, images → `assets/images/`, `backgroundVideo` → `assets/video/` (plays behind
-  hook + value; set `media.videoScenes` to change which scenes).
+- `settings` = any flag of `new`. `voice`: ai, recorded or none.
+- `brand.colors` = `[accent, background, text]`. One colour is enough; the others are made to stay readable.
+- `copy`: write only lines you have something true to say for. **A line you leave out stays empty and its scene is
+  left out**; that is better than filler. One selling point is fine too: it becomes one big statement.
+- Pictures are copied into the project. `backgroundVideo` plays behind the first scenes and is looped if it is short.
 
-Then: `studio new "<title>" --brief <brief.json> --context <staging>/context --out <dir?> --json`.
+`studio new "<title>" --brief brief.json --context <staging>/context --json` picks scenes for the length, sets size,
+look and fonts (non-Latin fonts are downloaded) and writes `project.json`, `BRIEF.md`, `SCRIPT.md` and `index.html`.
 
-## 3. project.json (the one file you edit)
-
-| Key | Meaning |
-|---|---|
-| `type`, `template`, `platforms`, `aspect`, `width`, `height`, `fps` | Set by `new`. Change the size with `studio clone <p> --platform feed`, not by hand. |
-| `length` | Target length when there is no voice. With a voice, scenes follow the voice. |
-| `language`, `languages` | Main language; other versions are made with `clone --lang`. |
-| `scenes` | `[{id, duration}]` in order. Remove an entry to drop a scene, add one (`offer`, `proof`, `value`) to bring it back from the template; `build` syncs index.html. |
-| `look` | Colours, fonts, case, radius, motionSpeed (1 normal, 1.3 slower, 0.8 snappier). |
-| `copy` | On-screen text, see the table below. |
-| `media` | `logo`, `heroImage`, `proofImage` (paths inside the project), optional `backgroundVideo`, `videoScenes`, `videoStart`. |
-| `voice` | `{source, provider, gender, tone, file, timing, offset 0.2, tail 1.8}`. `file` + `timing` come from `tts`. |
-| `music` | `{mood, file, volume, start, credit}`. volume default: 0.2 under a voice, 0.7 without; `start` skips into the track (s); `credit` is set by `studio music get`. |
-| `sfx` | `[{file, at, volume}]` short sounds on visible hits; `at` is seconds or a scene id (`"cta"`), volume default 0.6. |
-| `captions` | `{enabled, wordsPerGroup 3}`. Needs voice timing. |
-| `variants` | `[{name, copy:{...}, look:{...}, media:{...}}]` for `render --variants` (A/B hooks, offers, colours). |
-| `sync` | `voice` (default when timing exists) or `manual` (keep your own scene durations). |
-
-### On-screen copy (ad template)
+## 3. Words on screen
 
 | Field | Scene | Max | Notes |
 |---|---|---|---|
-| `brandName` | cta | – | Shown when there is no logo. |
-| `hookKicker` | hook | 24 | Small pill above the hook: "Summer sale", "New". Empty hides it. |
-| `hookLine1`, `hookLine2` | hook | 40 each | Line 1 is readable at frame 0 (thumbnail); line 2 is the accent. |
-| `valueTitle`, `point1..3` | value | 40 / 48 | Benefits, not features. Empty points are hidden. |
-| `proofStat`, `proofLabel` | proof | 14 / 40 | Real number only ("4.8", "12,000+", "2x"); it counts up. |
-| `proofStars` | proof | 0–5 | Only with a real rating. |
-| `proofQuote`, `proofSource` | proof | 140 / 48 | Real quote only. Set `proofQuote` to "" when there is none. |
-| `offerKicker`, `offerMain`, `offerSub` | offer | 32 / 24 / 60 | "Limited time" · "30% OFF" · "Until Sunday, online only". |
-| `ctaText`, `ctaSub`, `tagline` | cta | 28 / 48 / 60 | Button words must match the ad's button. `ctaSub` = URL or handle. |
+| `hookKicker` | hook | 24 | Small label above: "This week", "New" |
+| `hookLine1`, `hookLine2` | hook | 40 each | Line 1 is readable in the very first frame (it is the thumbnail) |
+| `valueTitle`, `point1`…`point3` | value | 40 / 48 | Benefits, not features |
+| `proofStat`, `proofLabel` | proof | 14 / 40 | A real number ("4.8", "12,000+"); it counts up |
+| `proofStars` | proof | 0–5 | Only a real rating |
+| `proofQuote`, `proofSource` | proof | 140 / 48 | A real quote and who said it |
+| `offerKicker`, `offerMain`, `offerSub` | offer | 32 / 24 / 60 | "Until Sunday" · "2 FOR 1" · "On all rolls before 10" |
+| `ctaText`, `ctaSub`, `tagline`, `brandName` | cta | 28 / 48 / 60 | Same words as the ad's button; `ctaSub` = address, link or handle |
 
-Intro template: `brandName`, `logo`, `tagline` (+ look). Long text shrinks to fit, but short is always better.
+Intro: `brandName`, `tagline`, `logo`. Photo video: `title`, `subtitle`, a `text` per photo, `brandName`, `ctaText`,
+`ctaSub`. Long text shrinks to fit, but short always looks better.
 
-## 4. Script (SCRIPT.md)
+## 4. Script
 
 ```
 [hook] Your summer sale starts today.
 [value] Light linen that keeps you cool.
 [value] Free shipping on every order.
-[proof] Rated 4.8 by 12,000 shoppers.
 [cta] Tap Shop Now before Sunday.
 ```
 
-- One sentence per line; every line carries its scene tag; `#` lines are notes. Scenes without a line are kept
-  short (`fallback` 2 s).
-- Words per second: about 2.5 (English); `presets/languages.json` has `wpm`/`cpm` per language. 20 s ≈ 45 words.
-- Write numbers the way they should be spoken when the voice struggles ("four point eight").
-- The voice and the on-screen text say the same thing in different words; the CTA words match exactly.
+One sentence per line, each with its scene; lines starting with `#` are notes. About 2.5 words a second in English
+(20 s ≈ 45 words); other languages have `wpm`/`cpm` in `presets/languages.json`. The voice and the screen say the same
+thing in different words; only the call to action matches exactly.
 
-## 5. Voice, music, build
+`studio words <p> --json` finds leftover sample text, lines too long to read, numbers without a source in the
+material, worn-out phrases and a script that is too long. Fix errors and warnings, read the notes.
 
-```
-studio tts --script <p>/SCRIPT.md --lang en --out <p>/assets/audio/voice.wav --json
-```
-Set `voice.file: "assets/audio/voice.wav"`, `voice.timing: "assets/audio/voice.timing.json"`. Music: copy their
-track to `<p>/assets/audio/` and set `music.file`, or find a free one with `studio music search` + `studio music get`
-(`voice-music-captions.md`). Then `studio build <p> --json` and read `warnings`:
-placeholder copy, missing files, scenes without blocks, captions without timing. Fix all of them.
+## 5. Look
 
-## 6. Review and render
+`studio looks <p>` shows the same two frames in three looks (`--styles bold,luxury,tech` to choose them). Each look has
+its own layout, type and movement:
 
-1. `studio check <p> --json` → 0 errors. Expected warnings (inline scenes, decision D-008):
-   `nested_structure_needs_subcomposition`, `timeline_track_too_dense`, `composition_file_too_large`,
-   `duplicate_media_discovery_risk` (empty images). Treat every other warning as a task.
-2. `studio hf snapshot <p> --review --json` → look at `review-beats.jpg`; open `review-seam-NN.jpg` when a cut looks
-   empty or jumpy; `review-phone.jpg` shows text size on a phone.
-3. `studio render <p> --json`: quick → draft, standard → looks, polished → delivery. `--variants` renders every
-   entry in `variants` with `render --batch`.
-4. `studio sheet <mp4>` → look once more (text cut off? captions over faces? logo visible at the end?).
+| Look | Feels like | Good for |
+|---|---|---|
+| `bold` | poster: huge type, hard blocks of colour | offers, food, sport, events |
+| `minimal` | magazine: white space, fine lines | services, health, interiors, apps |
+| `luxury` | dark, serif, slow, thin gold line | jewellery, hotels, beauty, property |
+| `playful` | stickers, round shapes, bounce | kids, snacks, creators, pets |
+| `tech` | console: mono type, grid, glow | software, gadgets, games |
+| `corporate` | tidy panels, calm | B2B, finance, hiring, training |
+| `brand` | their colours and font | whenever the brand is known |
 
-## 7. Versions and delivery
+## 6. Voice, music, review, render
 
-- Language: `studio clone <p> --lang es` → translate `copy` in project.json and SCRIPT.md, `tts`, `build`, `render`.
-- Format: `studio clone <p> --platform feed` (re-laid-out natively, better than cropping) or
-  `studio export <mp4> --platform feed --reframe pad|crop|fit` (fast).
-- `studio export <mp4> --platform reels,feed,youtube --json` → files in `<p>/exports/`, −14 LUFS, H.264 + AAC.
-- Report: one line per file (platform, size, length), and the brief's open points, if any.
+- `studio voice <p>` speaks `SCRIPT.md` and times scenes and captions to it; `--file <recording>` uses their own voice
+  (`voice-music-captions.md`).
+- `studio review <p>` before every full render: one sheet with every scene, the words and the layout check. Look for
+  text over faces, a cut-off logo, captions on top of words, an empty scene.
+- `studio render <p>`: quick → draft, standard → looks, polished → delivery quality. `--variants` renders every entry in
+  `variants`: `[{"name":"offer-first","copy":{"hookLine1":"2 for 1 till Sunday"}}]`.
+- `studio sheet <mp4>` once more, then `studio export`.
+
+## 7. project.json (what `set` changes for you)
+
+| Key | Meaning |
+|---|---|
+| `scenes` | `[{id, duration}]` in order. Leave one out to drop it; add `offer`, `proof` or `value` to bring it back |
+| `copy`, `media`, `look`, `style` | Words, files, colours and fonts, look |
+| `voice` | `{source, provider, gender, tone, file, timing, offset 0.2, tail 1.8}`; `studio voice` fills it |
+| `music` | `{file, volume, start, credit}`; volume by default 0.2 under a voice, 0.7 without |
+| `sounds`, `sfx` | `on` = soft sounds on scene changes; `sfx` = your own `[{file, at, volume}]` |
+| `captions` | `{enabled, wordsPerGroup 3}` |
+| `sync` | `voice` (scenes follow the voice) or `manual` (your own scene lengths) |
+| `photos` | photo video: `[{file, text, seconds, focus, fit}]` |
+
+After editing the file by hand: `studio build <p>` (or `review`, which builds too).
+
+## 8. More versions
+
+- Language: `studio clone <p> --lang es` → translate `copy` and `SCRIPT.md` → `studio voice` → `review` → `render`.
+- Shape: `studio clone <p> --platform feed` lays it out again for that shape (better than cropping), or
+  `studio export <mp4> --platform feed --reframe pad` (faster).

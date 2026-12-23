@@ -59,13 +59,14 @@ export async function runDoctor() {
 
   // HyperFrames
   const hf = findHyperframes({ allowNpx: false });
-  let hfVersion = null;
+  let hfVersion = null; let hfBroken = null;
   let chrome = { status: 'missing', detail: 'HyperFrames not installed' };
   let parakeet = false;
   if (hf) {
     const env = toolEnv();
     const v = await hyperframes(['--version'], { env, timeout: 60000 });
     hfVersion = (v.stdout.match(/\d+\.\d+\.\d+/) || [null])[0];
+    if (v.code !== 0) hfBroken = (v.stderr || v.stdout).trim().split(/\r?\n/)[0].slice(0, 200) || 'does not start';
     const b = await hyperframes(['browser', 'path'], { env, timeout: 60000 });
     const p = (b.stdout || '').trim().split(/\r?\n/).pop();
     chrome = b.code === 0 && p && fs.existsSync(p) ? { status: 'ok', detail: p } : { status: 'missing', detail: 'render browser not downloaded yet' };
@@ -73,9 +74,9 @@ export async function runDoctor() {
     parakeet = /parakeet\S*\s+installed/i.test(m.stdout);
   }
   const npxOnly = !hf && npm;
-  add({ id: 'hyperframes', label: 'HyperFrames CLI', level: 'core', status: hf ? 'ok' : npxOnly ? 'warn' : 'missing',
-    detail: hf ? `${hfVersion || '?'} (${hf.mode})` : npxOnly ? 'not installed; would run through npx (slow first run)' : 'not installed',
-    fix: hf ? null : 'studio.mjs setup --yes' });
+  add({ id: 'hyperframes', label: 'HyperFrames CLI', level: 'core', status: hfBroken ? 'missing' : hf ? 'ok' : npxOnly ? 'warn' : 'missing',
+    detail: hfBroken ? hfBroken : hf ? `${hfVersion || '?'} (${hf.mode})` : npxOnly ? 'not installed; would run through npx (slow first run)' : 'not installed',
+    fix: hfBroken ? 'studio.mjs setup --only hyperframes,chrome --upgrade --yes' : hf ? null : 'studio.mjs setup --yes' });
   add({ id: 'chrome', label: 'Render browser (Chrome headless)', level: 'core', status: chrome.status, detail: chrome.detail,
     fix: chrome.status === 'ok' ? null : 'studio.mjs setup --yes' });
 
@@ -149,15 +150,19 @@ function human(r) {
   return lines.join('\n');
 }
 
-export async function cmdDoctor(args) {
-  if (!args.fresh) {
+/** The report, from the 12-hour cache when it was all fine. */
+export async function doctorReport({ fresh = false } = {}) {
+  if (!fresh) {
     const cached = readJson(cacheFile(), null);
-    if (cached && cached.ok && Date.now() - Date.parse(cached.checkedAt) < CACHE_HOURS * 3600e3 && cached.studioHome === studioHome()) {
-      return printResult({ ...cached, cached: true }, args.json, human);
-    }
+    if (cached && cached.ok && Date.now() - Date.parse(cached.checkedAt) < CACHE_HOURS * 3600e3 && cached.studioHome === studioHome()) return { ...cached, cached: true };
   }
   const r = await runDoctor();
   try { writeJson(cacheFile(), r); } catch { /* read-only home: fine */ }
+  return r;
+}
+
+export async function cmdDoctor(args) {
+  const r = await doctorReport({ fresh: args.fresh });
   printResult(r, args.json, human);
   if (args.strict && !r.ok) process.exitCode = 2;
 }

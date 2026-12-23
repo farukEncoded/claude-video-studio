@@ -207,6 +207,22 @@ export function printResult(result, asJson, human) {
   else process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 }
 
+/** The words in `list` that look most like `word` (typos, missing letters, parts of words). */
+export function nearest(word, list, max = 4) {
+  const w = String(word).toLowerCase();
+  const distance = (a, b) => {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  };
+  return list.map((k) => { const l = k.toLowerCase(); const part = w.length > 2 && (l.includes(w) || w.includes(l)); return { k, d: part ? 0.5 : distance(w, l) }; })
+    .filter((x) => x.d <= Math.max(2, Math.floor(w.length / 3))).sort((a, b) => a.d - b.d).slice(0, max).map((x) => x.k);
+}
+
 export class UserError extends Error {
   constructor(message, fix) { super(message); this.fix = fix; }
 }

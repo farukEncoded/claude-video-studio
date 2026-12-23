@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  IS_WIN, IS_MAC, which, isFile, isDir, runCapture, runLive, studioHome, versionAtLeast, UserError,
+  IS_WIN, IS_MAC, SKILL_DIR, which, isFile, isDir, readJson, runCapture, runLive, studioHome, versionAtLeast, UserError,
 } from './util.mjs';
 import { readConfig } from './config.mjs';
 import { KEY_SPECS, getKey } from './env.mjs';
@@ -117,13 +117,16 @@ function npmGlobalRoots() {
   return roots;
 }
 
-/**
- * How to run HyperFrames: { cmd, args, mode, version? }.
- * Prefers a global install (fast), else npx (downloads on first use).
- */
 // fnm and similar version managers expose node through per-shell links that vanish later: keep the real path.
 function realEntry(p) { try { return fs.realpathSync.native(p); } catch { return p; } }
 
+/** The HyperFrames version the templates were tested with (version.json). */
+const testedHyperframes = () => readJson(path.join(SKILL_DIR, 'version.json'), {}).tools?.hyperframes || 'latest';
+
+/**
+ * How to run HyperFrames: { cmd, args, mode, version? }.
+ * Prefers an installed copy (fast), else npx (downloads on first use).
+ */
 export function findHyperframes({ allowNpx = true } = {}) {
   const cfg = readConfig().tools || {};
   if (cfg.hyperframes && cfg.hyperframes !== 'npx' && isFile(cfg.hyperframes)) {
@@ -144,7 +147,7 @@ export function findHyperframes({ allowNpx = true } = {}) {
   }
   if (!allowNpx) return null;
   const npx = npmCommand('npx');
-  if (npx) return { cmd: npx.cmd, args: [...npx.args, '--yes', 'hyperframes@latest'], mode: 'npx' };
+  if (npx) return { cmd: npx.cmd, args: [...npx.args, '--yes', `hyperframes@${testedHyperframes()}`], mode: 'npx' };
   return null;
 }
 
@@ -214,6 +217,7 @@ export function toolEnv(extra = {}) {
     if (!env[name]) { const { value } = getKey(name); if (value) env[name] = value; }
   }
   env.HYPERFRAMES_SKIP_SKILLS = env.HYPERFRAMES_SKIP_SKILLS || '1';
+  env.HYPERFRAMES_NO_UPDATE_CHECK = env.HYPERFRAMES_NO_UPDATE_CHECK || '1';
   const pathKey = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
   env[pathKey] = [...new Set(dirs), env[pathKey] || ''].join(path.delimiter);
   return { ...env, ...extra };

@@ -16,16 +16,18 @@ studio ffmpeg -ss 00:00:03 -i in.mp4 -t 15 -c copy quick.mp4       # instant, cu
 
 ## Keep segments (cut retakes / false starts)
 
-Find the bad spans with a transcript (`studio hf transcribe in.mp4 -d <dir> --json`), then keep the good ones:
+Find the bad spans with `studio transcript in.mp4 --json`. Simple way: `studio clip` the good parts, then `studio join`
+them. In one step:
 
 ```
 studio ffmpeg -i in.mp4 -filter_complex "[0:v]trim=0:4.2,setpts=PTS-STARTPTS[v0];[0:a]atrim=0:4.2,asetpts=PTS-STARTPTS,afade=t=out:st=4.188:d=0.012[a0];[0:v]trim=6.8:15.1,setpts=PTS-STARTPTS[v1];[0:a]atrim=6.8:15.1,asetpts=PTS-STARTPTS,afade=t=in:d=0.012[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" -map "[v]" -map "[a]" ENC kept.mp4
 ```
 (`studio cut-silence` builds exactly this graph for silences; many segments → it uses a filter script file.)
 
-## Join clips (intro + video + end card)
+## Join clips by hand
 
-Same size, fps and audio layout first (`studio export <clip> --platform <same> ...` each, or re-encode), then:
+`studio join a.mp4 b.mp4` matches sizes, speed and missing sound by itself. For special cases, with everything already
+the same size, fps and audio layout:
 
 ```
 studio ffmpeg -i intro.mp4 -i main.mp4 -i end.mp4 -filter_complex "[0:v][0:a][1:v][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a]" -map "[v]" -map "[a]" ENC joined.mp4
@@ -40,7 +42,9 @@ studio ffmpeg -i in.mp4 -loop 1 -i logo.png -filter_complex "[1:v]scale=150:-1,f
 Width about 14% of the video's short side (150 px at 1080). Top-left: `overlay=48:48`. `-loop 1` keeps the logo
 image alive for the whole video; `shortest=1` ends with the video.
 
-## Music under voice (ducking) and fades
+## Music under voice by hand
+
+`studio mix video.mp4 --music music.mp3` does this. To tune the numbers yourself:
 
 ```
 studio ffmpeg -i video.mp4 -i music.mp3 -filter_complex "[1:a]volume=0.35,afade=t=in:d=1,afade=t=out:st=<dur-2>:d=2[m];[m][0:a]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[duck];[0:a][duck]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 160k -shortest mixed.mp4

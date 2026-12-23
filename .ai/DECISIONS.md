@@ -10,6 +10,17 @@ Active index:
 - D-007 Distribution: Claude plugin marketplace + `npx skills add` + install scripts, MIT licence
 - D-008 Templates keep scenes inline in one root composition; project.json is the source of truth for scenes
 - D-009 Free music/sfx via Openverse, only licences that allow ads (CC0, PD, CC BY; BY-SA on request)
+- D-010 Self-update from chat: detect how it was installed, always ask, keep a backup, settings survive
+- D-011 One `start` call per session; first run gets a plain welcome and prompts that fit the computer
+- D-012 Small changes go through `set` / `undo` / `still`; full render only after approval
+- D-013 HyperFrames is pinned to a tested version (0.9.72); `latest` only on request
+- D-014 Website skill is a separate repo (`claude-website-studio`), same shape, no shared runtime code
+- D-015 One ad template with six layouts; looks and fonts are written literally into the page
+- D-016 Free media: shipped music list first, then Openverse / Wikimedia / ccMixter; no API keys
+- D-017 Lines and scenes without real words are left out, never filled with samples
+- D-018 Sound effects are generated on the computer, off by default (on for intros)
+- D-019 `voice` and `review` are single steps; the check report shows only what applies
+- D-020 CI installs the skill on clean machines and makes a real video
 
 ## D-001 One skill `video-studio` — active
 2026-12-07 · claude-desktop/opus-5.5 · task: T-001
@@ -87,3 +98,81 @@ is audio, wires music.file / sfx and writes CREDITS.md with the credit line.
 Why: no key, one API with clear licence data for every track; NC and ND licences cannot be used in ads/edits.
 Rejected: scraping "free mp3" or YouTube sites (rights unclear); Pixabay/Jamendo APIs (need keys); Openverse
 category=music filter (too sparse: drops Wikimedia and ccMixter).
+
+## D-010 Self-update from chat — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-007 · task: T-003
+Decision: `studio update` compares the local `version.json` with the one on GitHub (plain GET, at most once a day,
+quiet when offline, can be turned off), shows what is new and waits for a yes. It picks the right way to update for a
+plugin, a copied folder, `npx skills`, a git clone or a claude.ai sync. Copies are replaced only after the new version
+has started once; the old one is kept for `update --undo`. `--fresh` reinstalls the same version.
+Why: Claude Code does not auto-update third-party plugins by default, and copied skills never update at all.
+Rejected: silent auto-update (surprising, unsafe); a background updater or hook.
+
+## D-011 One start call, first-run welcome — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-004 · task: T-003
+Decision: `studio start --json` returns everything a session needs (ready or not, what works on this computer, at most
+two upgrades, defaults, update offer, recent projects, three prompts). Use cases are data (`presets/use-cases.json`).
+Why: one short call instead of four; newcomers get told what they can do in plain words instead of a menu.
+Rejected: a longer SKILL.md that explains all this every time (costs context in every session).
+
+## D-012 Cheap small changes — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-008 · task: T-003
+Decision: feedback becomes `studio set <project> key=value --still`: it saves an undo copy, rebuilds, and returns the one
+frame that changed. The full render waits until the person approves. `looks` shows three styles on one sheet first.
+Why: a still takes seconds and a few tokens; a render takes minutes.
+Rejected: editing index.html by hand for copy, colour or timing changes (drifts from project.json).
+
+## D-013 Pin HyperFrames — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-002 · task: T-003
+Decision: setup installs the tested HyperFrames version named in `version.json` (0.9.72). `--hyperframes latest` overrides.
+Why: npm `latest` changes several times a day, and 0.10+ needs Node 22.19+, so a new user on Node 22.0-22.18 got a CLI
+that refuses to start. 0.9.72 runs on any Node 22 and is what the templates were tested with.
+Rejected: raising our minimum Node to 22.19 (breaks working setups for no gain today).
+
+## D-014 Website skill in its own repo — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-007 · task: T-004
+Decision: `website-studio` ships from `farukEncoded/claude-website-studio`, same structure and install options, no shared
+runtime code. Its GitHub Pages site presents both skills.
+Why: people install only what they need; each repo stays a one-plugin marketplace that is easy to explain.
+Rejected: one repo with two plugins (one install page has to explain two products; both versions move together).
+
+## D-015 Six layouts in one ad template, looks written into the page — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-008 · task: T-003
+Decision: each style picks its own layout (poster, editorial, luxe, sticker, console, panel) through `data-layout`; colours
+and font families are written literally into the `vs:look` CSS block on every build.
+Why: styles used to be one layout in different colours. HyperFrames only loads fonts it finds literally in the CSS, so every
+style except bold was rendered in a fallback font.
+Rejected: one template per style (six copies of the scene logic); CSS variables for fonts.
+
+## D-016 Free music and photos: own list first, then open libraries — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-009 · task: T-003
+Decision: music search uses a list of 223 Kevin MacLeod tracks shipped with the skill (CC BY 4.0, made by
+`tools/music-picks.mjs`), then Openverse, Wikimedia Commons and ccMixter with `--more`. Photos: Openverse, then Wikimedia.
+Answers are cached; the daily limit is shown.
+Why: Openverse allows about 10 searches a day without a key and version 0.2.0 could use 5 for one request.
+Rejected: API keys for Pixabay, Pexels or Jamendo (a sign-up before the first video).
+
+## D-017 Only real words reach the screen — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-005 · task: T-003
+Decision: lines without text in the brief stay empty and their scenes are left out; one selling point becomes a big statement.
+Why: sample text ("Limited time", "Second real benefit") could reach a finished ad.
+Rejected: warnings only (they were easy to miss).
+
+## D-018 Sound effects are made on the computer — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-009 · task: T-003
+Decision: ten short sounds are generated in code (`sounds.mjs`); `sounds=on` places them on scene changes. Off by default,
+on for intros. Freesound stays available with `--more`.
+Why: no download, licence, credit or daily limit. Rejected: shipping sound files (size, licences).
+
+## D-019 One step from words to voice, one review before rendering — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-012 · task: T-003
+Decision: `studio voice <project>` speaks or takes a recording and wires it in; `studio review <project>` returns words, layout
+check and one sheet with every scene. The check report leaves out notes that do not apply (counted in `hidden`), and an
+unchanged page is not checked twice.
+Why: these were 3-5 manual steps with JSON edits, the main place where a session could go wrong.
+
+## D-020 A real video on clean machines in CI — active
+2026-12-23 · claude-desktop/opus-5.6 · depends on: D-013 · task: T-003
+Decision: `real-video.yml` runs the real installer and `tests/real/first-video.mjs` on Windows, macOS and Linux for changes to the
+skill and once a week; the newest HyperFrames is tried separately and may fail.
+Why: unit tests never showed whether a newcomer gets a finished MP4.

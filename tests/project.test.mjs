@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   setAttr, patchTag, replaceBlock, removeSceneBlock, sceneIdsInHtml, sceneBlock, syncScenes, resolveLook,
-  summarizeCheck, parseJsonLoose, captionsHtml,
+  summarizeCheck, relevantFindings, parseJsonLoose, captionsHtml,
 } from '../skills/video-studio/scripts/lib/project.mjs';
 import { overlaySize, overlayIndexHtml } from '../skills/video-studio/scripts/lib/edit.mjs';
 
@@ -68,6 +68,9 @@ test('summarizeCheck parses hyperframes check JSON, even with log noise around i
   assert.equal(s.sections.craft.warnings, 1);
   const bad = summarizeCheck('not json at all', 'Error: something failed');
   assert.equal(bad.parsed, false);
+  const cut = summarizeCheck('{"layout":{"errorCount":0,', '');
+  assert.equal(cut.errors, 1, 'an answer that was cut off is never a pass');
+  assert.equal(cut.findings[0].code, 'check_not_finished');
   assert.equal(bad.errors, 1);
   assert.deepEqual(parseJsonLoose('x {"a":1} y'), { a: 1 });
 });
@@ -90,4 +93,27 @@ test('overlay: size caps the long side, video audio flags follow the source', ()
   const silent = overlayIndexHtml({ W: 1920, H: 1080, duration: 5, video: 'a.mp4', hasAudio: false, captions: false });
   assert.match(silent, /<video[^>]* muted /);
   assert.ok(!silent.includes('compositions/captions.html'));
+});
+
+test('the check report leaves out what does not concern this video, never an error', () => {
+  const zone = (apps, severity = 'warning') => ({ code: 'outside_safe_zone', severity, message: `<h1> "Made for TikTok" is outside the safe area: ${apps}.` });
+  const s = summarizeCheck(JSON.stringify({ layout: { errorCount: 1, warningCount: 4, findings: [
+    zone('TikTok (right edge)'), zone('TikTok (right edge), Reels (bottom edge)'), { code: 'audio_none', severity: 'info', message: 'no sound' },
+    { code: 'timeline_track_too_dense', severity: 'warning', message: 'x' }, { code: 'nested_structure_needs_subcomposition', severity: 'error', message: 'real' },
+  ] } }));
+  const r = relevantFindings(s, { template: 'ad', platforms: ['reels'] });
+  assert.deepEqual(r.findings.map((f) => f.code), ['nested_structure_needs_subcomposition', 'outside_safe_zone']);
+  assert.equal(r.errors, 1);
+  assert.equal(r.warnings, 2);
+  assert.equal(r.hidden.count, 3);
+  assert.equal(relevantFindings(s, { template: 'ad', platforms: ['tiktok'] }).findings.length, 3);
+  assert.equal(relevantFindings(s, null).findings.length, 5, 'a page we did not build is reported in full');
+});
+
+test('contrast is only reported for text that has arrived', () => {
+  const low = (at, ratio) => ({ section: 'contrast', severity: 'warning', code: 'contrast_aa_failure', message: `Contrast is ${ratio}:1; WCAG AA requires 3:1.`, at });
+  const s = { parsed: true, errors: 0, warnings: 3, findings: [low(6.92, 1), low(6.9, 2.4), low(8.5, 1)] };
+  const r = relevantFindings(s, { template: 'ad', platforms: ['reels'] }, [0, 2.21, 6.77]);
+  assert.deepEqual(r.findings.map((f) => f.at), [6.9, 8.5]);
+  assert.equal(r.warnings, 2);
 });

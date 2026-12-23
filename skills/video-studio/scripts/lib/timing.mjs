@@ -25,7 +25,7 @@ export function parseScript(text) {
   return lines;
 }
 
-const UNSPACED = /[぀-ヿ㐀-鿿豈-﫿฀-๿]/;
+export const UNSPACED = /[぀-ヿ㐀-鿿豈-﫿฀-๿]/;
 
 /** Split a line into caption "words". Unspaced scripts (CJK, Thai) are chunked by characters. */
 export function splitWords(text, { chunk = 4 } = {}) {
@@ -224,6 +224,31 @@ export function scenesFromVoice(scenes, lines, { tail = 1.6, fallback = 2, lead 
     }
   }
   return out;
+}
+
+const SCENE_LINES = {
+  hook: ['hookKicker', 'hookLine1', 'hookLine2'], value: ['valueTitle', 'point1', 'point2', 'point3'],
+  proof: ['proofStat', 'proofLabel', 'proofQuote', 'proofSource'], offer: ['offerKicker', 'offerMain', 'offerSub'], cta: ['brandName', 'tagline', 'ctaText', 'ctaSub'],
+};
+
+/** Seconds each scene needs so its words can be read: the longest line, and everything together. */
+export function readingMinimums(copy = {}) {
+  const count = (t) => (UNSPACED.test(String(t)) ? [...String(t)].length / 3 : String(t).trim().split(/\s+/).filter(Boolean).length);
+  const out = {};
+  for (const [scene, keys] of Object.entries(SCENE_LINES)) {
+    const n = keys.map((k) => (copy[k] ? count(copy[k]) : 0));
+    const all = n.reduce((a, b) => a + b, 0);
+    if (all) out[scene] = Math.round(Math.max(0.95 + 0.27 * Math.max(...n), 0.6 + 0.2 * all) * 10) / 10;
+  }
+  return out;
+}
+
+/** The larger of two sets of minimums; when they do not fit in `total`, reading time gives way first. */
+export function fitMinimums(scenes, base, reading, total, room = 0.92) {
+  const need = (k) => scenes.reduce((s, id) => s + Math.max(Number(base[id]) || 0, (Number(reading[id]) || 0) * k), 0);
+  let k = 1;
+  while (k > 0 && need(k) > total * room) k = Math.round((k - 0.05) * 100) / 100;
+  return { mins: Object.fromEntries(scenes.map((id) => [id, Math.max(Number(base[id]) || 0, Math.round((Number(reading[id]) || 0) * k * 10) / 10)])), tight: k < 0.85, needed: Math.ceil(need(1) / room) };
 }
 
 /** Split a total length across scenes by weight, with a floor, rounded to 0.1 s, summing exactly. */

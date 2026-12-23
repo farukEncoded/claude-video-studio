@@ -53,7 +53,7 @@ ${logo ? `      tl.fromTo("#logo-bug", { opacity: 0, scale: 0.8 }, { opacity: 0.
 `;
 }
 
-function readTranscriptWords(file) {
+export function readTranscriptWords(file) {
   const j = readJson(file, null);
   const words = Array.isArray(j) ? j : Array.isArray(j?.words) ? j.words : null;
   if (!words) throw new UserError(`${file} is not a word list.`, 'Expected [{ "text": "Hello", "start": 0.1, "end": 0.4 }, ...]');
@@ -87,7 +87,7 @@ export function buildOverlay(dir) {
   return { dir, kind: 'overlay', size: `${W}x${H}`, duration: pj.duration, captions: groups.length, scenes: [], audio: 1, warnings };
 }
 
-async function transcribe(dir, input, { language, model, engine }) {
+export async function transcribe(dir, input, { language, model, engine }) {
   const args = ['transcribe', input, '-d', dir, '--json'];
   if (language) args.push('--language', language);
   if (model) args.push('--model', model);

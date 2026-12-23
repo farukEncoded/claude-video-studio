@@ -1,36 +1,28 @@
-# QC checklist (before telling the person it is done)
+# Last look before "it's done"
 
-Look at real frames (`studio sheet <mp4>`, `studio hf snapshot <p> --review`), not only at command output.
+Look at real pictures (`studio review` sheet before, `studio sheet <mp4>` after rendering), not only at messages.
 
-## Truth and words
-- [ ] Every price, discount, number, rating, quote, award and claim is in BRIEF.md "Approved claims" or the person's
-      own site/files. Nothing invented; no leftover placeholder ("Your big promise", "Customer name", "example.com").
-- [ ] Brand name, product names and URL spelled exactly as the brand writes them (check captions too).
-- [ ] The CTA words in the voice, on screen and on the ad button match.
-- [ ] Language: one language per version; fonts render (no boxes), RTL reads right to left, numbers correct.
+**True**
+- [ ] Every price, number, date, rating, quote and claim is in `BRIEF.md` or came from them. No sample text left.
+- [ ] Brand, product names and links spelled exactly as they write them, in captions too.
+- [ ] Stock photos are not shown as their product, team or customers.
+- [ ] The call to action is the same in the voice, on screen and on the ad's button.
 
-## Picture
-- [ ] Frame 0 already shows the hook or product (it is the thumbnail).
-- [ ] Text inside the safe zone for its platform; nothing cut by a crop or covered by captions.
-- [ ] Captions readable (3 words, pill, accent word), never over faces, products or on-screen text.
-- [ ] Logo or brand name visible on the end card, end card held ≥ 2 s.
-- [ ] Nothing still for more than 3 s unless deliberate; no empty frames at cuts.
-- [ ] `studio check` reports 0 errors; only the expected structure warnings remain.
+**Clear**
+- [ ] The very first frame already says what it is about; it is the thumbnail.
+- [ ] Each line stays long enough to read twice; no scene with two messages.
+- [ ] Text clear of faces, products, captions and the platform's buttons; nothing cut off.
+- [ ] Last scene: name or logo plus one action, at least 2 seconds.
+- [ ] One language per version; no boxes instead of letters; Arabic, Persian, Urdu and Hebrew run right to left.
 
-## Sound
-- [ ] Voice clear, no clipped words at line starts/ends, natural pace (~2.5 words/s in English).
-- [ ] Music under the voice, fades in and out, ends with the video. Their own track: rights confirmed by them.
-      Downloaded track: `CREDITS.md` exists; for CC BY / BY-SA, give them the credit line for the post.
-- [ ] Exports at −14 LUFS, true peak ≤ −1 dB (`studio export` reports it).
+**Sounds right**
+- [ ] First and last word of the voice are whole; names said correctly.
+- [ ] Music under the voice, ends with the video. Their track: they confirmed the rights. Downloaded: `CREDITS.md` is
+      there and they have the credit line for the post.
+- [ ] You cannot hear it: say so when sound matters, and ask them to listen once.
 
-## Files
-- [ ] Right sizes per platform (9:16 1080x1920, 4:5 1080x1350, 16:9 1920x1080, 1:1 1080x1080), H.264 + AAC, 30 fps.
-- [ ] Length within the platform's good range (`platforms.md`), and what was asked.
-- [ ] File names say platform and size; paths given to the person.
-- [ ] Realistic AI voices or faces: remind the person that some platforms ask advertisers to label AI-generated
-      content.
-
-## Clean up
-- [ ] No preview servers or long jobs left running (`studio hf preview` stopped).
-- [ ] Projects and exports in the person's output folder (`config get outputDir`), nothing left in temp folders they
-      need.
+**Ready to post**
+- [ ] `studio review` had 0 errors; you know why each remaining note is fine.
+- [ ] One file per platform, right size, loudness −14 LUFS (`studio export` reports both), length as asked.
+- [ ] Full paths given. A realistic AI voice in an ad: mention that some platforms ask for an AI label.
+- [ ] No preview server or long job left running.

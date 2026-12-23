@@ -3,12 +3,13 @@
   "styles": {
     "brand": {
       "label": "Match my brand",
-      "summary": "Colours, font and logo from the website or brand kit; motion from 'bold'.",
+      "summary": "Colours, font and logo from the website or brand kit, in the 'bold' layout (change it with layout=...).",
       "base": "bold"
     },
     "bold": {
       "label": "Bold & punchy",
-      "summary": "Big condensed type, high contrast, one loud accent, fast cuts.",
+      "layout": "poster",
+      "summary": "Poster: two solid halves, type as big as the frame, fast wipes.",
       "colors": { "bg": "#0B0B0F", "bg2": "#1A1A22", "ink": "#FFFFFF", "muted": "#B8B8C6", "accent": "#FFD400", "accentInk": "#0B0B0F" },
       "fonts": { "display": "Archivo Black", "body": "Inter" },
       "case": "uppercase",
@@ -18,7 +19,8 @@
     },
     "minimal": {
       "label": "Clean & minimal",
-      "summary": "Light ground, lots of space, one accent colour, calm motion.",
+      "layout": "editorial",
+      "summary": "Editorial: light ground, lots of space, thin rules, calm motion.",
       "colors": { "bg": "#F7F7F4", "bg2": "#FFFFFF", "ink": "#111111", "muted": "#5E5E66", "accent": "#2F5BFF", "accentInk": "#FFFFFF" },
       "fonts": { "display": "Inter", "body": "Inter" },
       "case": "none",
@@ -28,7 +30,8 @@
     },
     "luxury": {
       "label": "Premium / luxury",
-      "summary": "Serif display, dark ground, gold accent, slow elegant moves.",
+      "layout": "luxe",
+      "summary": "Centred serif inside a drawn gold frame, slow elegant moves.",
       "colors": { "bg": "#0E0C0A", "bg2": "#1C1813", "ink": "#F4EFE6", "muted": "#B9AE9C", "accent": "#C9A45C", "accentInk": "#0E0C0A" },
       "fonts": { "display": "Playfair Display", "body": "Montserrat" },
       "case": "none",
@@ -38,7 +41,8 @@
     },
     "playful": {
       "label": "Playful & friendly",
-      "summary": "Rounded type, bright colours, bouncy springs.",
+      "layout": "sticker",
+      "summary": "Tilted stickers with hard shadows on flat shapes, bouncy pops.",
       "colors": { "bg": "#FFF4E8", "bg2": "#FFFFFF", "ink": "#22163D", "muted": "#6B5E85", "accent": "#FF4F8B", "accentInk": "#FFFFFF" },
       "fonts": { "display": "Poppins", "body": "Nunito" },
       "case": "none",
@@ -48,7 +52,8 @@
     },
     "tech": {
       "label": "Tech / dark mode",
-      "summary": "Dark navy, neon accent, mono details, precise moves.",
+      "layout": "console",
+      "summary": "Dark grid, corner brackets, mono labels, precise reveals.",
       "colors": { "bg": "#070B1A", "bg2": "#111936", "ink": "#EAF0FF", "muted": "#8E9BC4", "accent": "#36F1CD", "accentInk": "#070B1A" },
       "fonts": { "display": "Outfit", "body": "Inter" },
       "case": "none",
@@ -58,7 +63,8 @@
     },
     "corporate": {
       "label": "Corporate / trustworthy",
-      "summary": "White and blue, clear sans type, steady motion.",
+      "layout": "panel",
+      "summary": "Angled colour block, number tiles, clear and steady.",
       "colors": { "bg": "#FFFFFF", "bg2": "#EEF3FA", "ink": "#0C2340", "muted": "#4B5D78", "accent": "#0A66C2", "accentInk": "#FFFFFF" },
       "fonts": { "display": "Montserrat", "body": "Lato" },
       "case": "none",

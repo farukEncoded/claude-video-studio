@@ -103,8 +103,9 @@ function Install-VideoStudio {
     if ($PlanOnly) {
       Write-Host 'Nothing was changed. Run again without -PlanOnly to install.'
     } else {
-      Write-Host 'Done. Restart Claude Code (or start a new session), then ask, for example:'
-      Write-Host '  "Make a 15-second video ad for https://example.com"   or type /video-studio'
+      Write-Host 'Done. In Claude Code, type /video-studio, or just say what you need, for example:'
+      Write-Host '  "Make a 15-second reel for my bakery"   or   "Show me ideas for my salon"'
+      Write-Host 'Not listed yet? Type /reload-skills, or start a new session.'
     }
   } finally {
     if ($tmp -and (Test-Path $tmp)) { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }

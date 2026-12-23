@@ -115,8 +115,9 @@ main() {
   if [ "$plan" = 1 ]; then
     echo "Nothing was changed. Run again without --plan to install."
   else
-    echo "Done. Restart Claude Code (or start a new session), then ask, for example:"
-    echo "  \"Make a 15-second video ad for https://example.com\"   or type /video-studio"
+    echo "Done. In Claude Code, type /video-studio, or just say what you need, for example:"
+    echo "  \"Make a 15-second reel for my bakery\"   or   \"Show me ideas for my salon\""
+    echo "Not listed yet? Type /reload-skills, or start a new session."
   fi
 }
 

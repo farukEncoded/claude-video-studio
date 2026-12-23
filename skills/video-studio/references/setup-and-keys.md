@@ -1,76 +1,81 @@
-# Setup, keys and troubleshooting
+# Setup, updates, keys and trouble
 
 ## What gets installed
 
-| Tool | Why | Profile | How (`studio setup --yes`) |
+| Tool | Why | With | How |
 |---|---|---|---|
-| Node.js 22+ | runs HyperFrames and the studio CLI | bootstrap | `scripts/bootstrap.ps1` (winget, else a private copy in `~/.video-studio/node`) · `scripts/bootstrap.sh` (Homebrew on macOS, else a private copy). Checksums verified. |
-| FFmpeg + ffprobe | encode, cut, loudness, probe | core | Windows winget `Gyan.FFmpeg`, macOS Homebrew, Linux apt/dnf/pacman (only with password-less sudo), else a static build into `~/.video-studio/ffmpeg` |
-| HyperFrames CLI | HTML → MP4 renderer, checks, snapshots, TTS/ASR wrappers | core | `npm i -g hyperframes`, else into `~/.video-studio/npm-global` |
-| Chrome headless | the render browser | core | `hyperframes browser ensure` (~150 MB) |
-| Kokoro (Python venv) | free local AI voice | voice | Python 3.10+ (winget/brew if missing), venv in `~/.video-studio/venv`, `kokoro-onnx soundfile`, model warm-up (~350 MB) |
-| Parakeet + whisper.cpp | local speech-to-text for captions | captions | `hyperframes models install parakeet` (~600 MB); whisper.cpp release (Windows), Homebrew (macOS), built on first use (Linux) |
-| HyperFrames agent skills | deeper HyperFrames know-how for the agent | skills | `hyperframes skills` |
+| Node.js 22+ | runs everything | first step | `scripts/bootstrap.ps1` (winget, else a private copy) · `scripts/bootstrap.sh` (Homebrew on macOS, else a private copy); checksums verified |
+| FFmpeg | cutting, sound, export | core | winget · Homebrew · apt/dnf/pacman (only without a password prompt), else a private copy |
+| HyperFrames + Chrome headless | turns the design into video | core | the version the templates were tested with, as a private copy. One that is already installed and works is used as it is, never changed |
+| Kokoro | free AI voice, offline | `--with voice` | Python 3.10+ in a private folder, voice model about 350 MB |
+| Parakeet, whisper.cpp | hears speech for captions and clips | `--with captions` | about 600 MB |
+| HyperFrames skills | deeper know-how for the agent | `--with skills` | `hyperframes skills` |
 
-Profiles: `core` = ffmpeg, hyperframes, chrome · `full` = core + voice + captions + skills.
-`--with voice,captions` adds steps, `--only captions` runs just those, `--upgrade` updates what is there.
-Without `--yes`, `setup` only prints the plan (only missing items, with sizes): show it, ask, then run with `--yes`.
+`studio setup --json` shows the plan (only what is missing); `--yes` runs it. Profiles: `core`, `full` (all).
+`--only captions` runs one step, `--upgrade` renews it. Everything lives in `~/.video-studio/`
+(`VIDEO_STUDIO_HOME` moves it): settings, keys, private tools. A tool in an unusual place:
+`studio config set-tool ffmpeg <path>`.
 
-Where things live: `~/.video-studio/` (override with `VIDEO_STUDIO_HOME`): `config.json` (defaults, presets, tool
-paths), `.env` (keys), `doctor.json` (12 h cache), `venv/`, `ffmpeg/`, `node/`, `npm-global/`.
-Found tools are saved in `config.json → tools`; set one by hand with `studio config set-tool ffmpeg <path>`.
+`studio doctor --fresh` lists every tool with its state and the exact fix.
 
-## Doctor
+## Installing and updating the skill
 
-`studio doctor --json` → `ok`, `ready.core`, `ready.voice{kokoro,gemini,elevenlabs}`,
-`ready.captions{parakeet,whisper,scriptTiming}`, `checks[{id,label,status,detail,fix}]`, `next[]` (fix commands).
-`--fresh` re-checks (after installs); `--strict` exits 2 when core is missing (CI).
+| Installed as | Update | Notes |
+|---|---|---|
+| Copied folder (`~/.claude/skills/video-studio`) | `studio update --yes` | Keeps the old version: `studio update --undo --yes` |
+| Claude Code plugin | `studio update --yes` runs `claude plugin update` | Then `/reload-plugins` or a new session |
+| skills CLI (`npx skills`) | `studio update --yes` runs it | |
+| Git clone | `studio update --yes` runs `git pull` | Stops if there are own changes |
+| Claude app (uploaded ZIP) | by hand: download `video-studio.zip` from the latest release and upload it again | |
+
+`studio update` alone only shows what is new. The check runs at most once a day, asks GitHub for the version number and
+sends nothing about the person. Off: `studio config set updates off`.
+
+## Where it works
+
+| Place | Works | Notes |
+|---|---|---|
+| Claude Code on a computer (desktop app, terminal, IDE) | everything | Windows, macOS, Linux |
+| Claude Code in the cloud | not tested | Put the folder in the repository's `.claude/skills/`. Node.js and Chrome are there; FFmpeg needs `studio setup --yes`. Music, photo and voice downloads may be blocked by the network settings |
+| Claude app / claude.ai chat | words, plans, scripts; rendering not tested | Say so before starting: for finished MP4s they need Claude Code on a computer |
+
+No screen for the key window (SSH, cloud): `keys set` returns a `manual` command, or set the variable in the
+environment settings.
 
 ## Keys
 
-| Key | Unlocks | Get it | Aliases read |
+| Key | Unlocks | Get it | Also read |
 |---|---|---|---|
-| `GEMINI_API_KEY` | Gemini TTS (25+ languages, very natural), `hf snapshot --describe` | https://aistudio.google.com/apikey (free tier) | `GOOGLE_API_KEY` |
-| `ELEVENLABS_API_KEY` | premium voices, 30+ languages, exact word timing | https://elevenlabs.io/app/settings/api-keys (free tier) | `XI_API_KEY` |
-
-Commands:
+| `GEMINI_API_KEY` | natural voice in every language of `languages.md` | https://aistudio.google.com/apikey (free tier) | `GOOGLE_API_KEY` |
+| `ELEVENLABS_API_KEY` | premium voices, exact word timing | https://elevenlabs.io/app/settings/api-keys (free tier) | `XI_API_KEY` |
 
 ```
-studio keys status --json                 # set or not, where from, what it unlocks, getUrl (never the value)
-studio keys set gemini --wait 300 --json  # opens a private window; waits until saved (or 300 s)
-studio keys check gemini --json           # live check against the provider
-studio keys unset gemini
-studio keys path                          # the .env file
+studio keys status --json                 # set or not, what it unlocks, getUrl; never the value
+studio keys set gemini --wait 300 --json  # private window on their screen; waits until it is saved
+studio keys check gemini --json           # asks the provider whether it works
+studio keys unset gemini · studio keys path
 ```
 
-How `set` behaves:
-- From the agent (no terminal): opens a new terminal window on the person's desktop (Windows `cmd start`, macOS
-  Terminal, Linux: the first of x-terminal-emulator, gnome-terminal, konsole, xfce4-terminal, kitty, alacritty,
-  xterm). They paste the key (hidden), it is checked online and saved to `~/.video-studio/.env` (owner-only file).
-  With `--wait`, the command returns `status: saved` (with `valid`), `cancelled`, `failed` (3 rejected tries) or
-  `timeout` (window still open: run `keys check` later).
-- No desktop (SSH, container, cloud session): `opened: false` and a `manual` list: they run
-  `node <skill>/scripts/studio.mjs keys set gemini` in their own terminal, or add `GEMINI_API_KEY=...` to the
-  `.env` file themselves.
-- In a real terminal, `keys set gemini` prompts in place. `--stdin` reads the key from a pipe (CI).
-- Lookup order when a key is used: process environment → `.env` in the current folder → `~/.video-studio/.env`.
+`set` ends with `saved` (and `valid`), `cancelled`, `failed` (refused three times) or `timeout` (the window is still
+open: `keys check` later). Saved to `~/.video-studio/.env`, readable only by them. The process environment and a `.env`
+in the current folder come first.
 
-Rules: never ask for a key in chat, never print or log one, never write one into a project, brief, preset or `.ai/`.
-If a key appears in chat, don't repeat it; suggest they rotate it later and use the window to store it.
+Never ask for a key in chat, never print one, never write one into a project, brief, preset or log. If one lands in
+chat, don't repeat it; suggest replacing it, and use the window.
 
-## Troubleshooting
+## Trouble
 
-| Symptom | Cause / fix |
+| What they see | Do |
 |---|---|
-| `Node.js … is too old` | run `scripts/bootstrap.ps1` / `bootstrap.sh`, open a new terminal |
-| `hyperframes` not found right after install | new PATH not loaded yet: `studio doctor --fresh` finds it through npm's global folder anyway |
-| fnm / nvm / volta users | the CLI calls HyperFrames as `node <path>/hyperframes.mjs`, so version-manager shims don't matter |
-| Render browser missing | `studio hf browser ensure --force` |
-| Render is very slow | `--quality draft` while iterating; close other Chrome-heavy apps; 4K sources make caption projects slow (they are scaled to ≤1920 px) |
-| Check passes but frames look wrong | look at `hf snapshot --review`; fonts not loaded → use bundled names or `studio fonts` |
-| Kokoro install fails | needs Python 3.10–3.13 wheels for onnxruntime on some systems: install Python 3.12 and rerun `setup --with voice` |
-| Gemini 429 / quota | free tier limits: the CLI retries and falls back across models; wait a minute or use `--per-line` less |
-| Transcription fails | `setup --with captions --yes`; or `--engine whisper`; or import subtitles with `--transcript` |
-| Windows says the project folder is in use | a HyperFrames check helper idles up to 5 min after `check`; wait, or end the `node … warmCheck.js` process |
-| Linux: no FFmpeg via apt (sudo asks a password) | setup falls back to a static build; or run `sudo apt install ffmpeg` yourself |
-| Corporate proxy | set `HTTPS_PROXY` for npm, pip and downloads before `setup` |
+| "Node.js is too old" | `scripts/bootstrap.ps1` / `bootstrap.sh`, then a new terminal |
+| HyperFrames "needs Node.js 22.19" | an installed 0.10+ with an older Node: `studio setup --yes` adds the tested version as a private copy |
+| Browser missing | `studio hf browser ensure --force` |
+| Rendering is slow | `--quality draft` while trying; close other browsers; 4K footage is scaled to 1920 px for captions |
+| Kokoro does not install | needs Python 3.10–3.13: install 3.12, then `studio setup --with voice --yes` |
+| Gemini "429" or quota | free-tier limit; it retries and changes model by itself. Wait a minute |
+| Speech not recognised | `studio setup --with captions --yes`, or `--engine whisper`, or give subtitles with `--transcript` |
+| Music or photo search says the limit is reached | Openverse's daily limit without an account; the built-in music list still works |
+| Windows: "the folder is in use" | a check helper waits up to 5 minutes for the next check; it ends by itself |
+| Linux: FFmpeg asks for a password | a private copy is used instead, or `sudo apt install ffmpeg` |
+| Company proxy | set `HTTPS_PROXY` before `setup` |
+| Something in the skill itself is broken | `studio update --fresh --yes`, then `studio start --fresh` |

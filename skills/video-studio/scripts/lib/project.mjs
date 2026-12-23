@@ -1,21 +1,24 @@
 // Video projects: `new` (template -> HyperFrames project), `build` (project.json -> index.html timing, audio,
 // captions, variables), `render` (check + render + variants), `clone` (language versions), `status`.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   SKILL_DIR, readJson, writeJson, writeText, printResult, say, UserError, slugify, expandHome, loadPreset,
-  escapeHtml, round, isFile, isDir, deepMerge,
+  escapeHtml, round, isFile, isDir, deepMerge, runCapture,
 } from './util.mjs';
 import { effectiveDefaults, readConfig } from './config.mjs';
-import { hyperframes, findHyperframes } from './tools.mjs';
+import { hyperframes, findHyperframes, findFfmpeg, toolEnv } from './tools.mjs';
 import { probe } from './media.mjs';
 import { downloadFont } from './fonts.mjs';
-import { pickScenes, scenesFromWeights, scenesFromVoice, captionGroups } from './timing.mjs';
+import { inkOn, isDark, readableOn, shade } from './colors.mjs';
+import { pickScenes, scenesFromWeights, scenesFromVoice, captionGroups, readingMinimums, fitMinimums } from './timing.mjs';
+import { SOUNDS, soundPlan, projectSound } from './sounds.mjs';
 
 export const BUNDLED_FONTS = ['Inter', 'Montserrat', 'Outfit', 'Nunito', 'Oswald', 'League Gothic', 'Archivo Black', 'Space Mono', 'IBM Plex Mono',
   'JetBrains Mono', 'EB Garamond', 'Playfair Display', 'Source Code Pro', 'Noto Sans JP', 'Roboto', 'Open Sans', 'Lato', 'Poppins'];
 
-const PLACEHOLDERS = ['Your big promise', 'in six words', 'First real benefit', 'Second real benefit', 'Third real benefit',
+export const PLACEHOLDERS = ['Your big promise', 'in six words', 'First real benefit', 'Second real benefit', 'Third real benefit',
   'A real customer quote goes here.', 'Customer name', 'Special offer', 'Details of the offer', 'example.com', 'Your tagline here'];
 
 // ---------------- look (style + brand) ----------------
@@ -31,18 +34,22 @@ export function resolveLook(styleId, brand = {}) {
     colors.accent = bc[0] || colors.accent;
     if (bc[1]) { colors.bg = bc[1]; colors.bg2 = shade(bc[1], isDark(bc[1]) ? 0.08 : -0.05); colors.ink = isDark(bc[1]) ? '#FFFFFF' : '#111111'; colors.muted = isDark(bc[1]) ? '#B8B8C6' : '#5E5E66'; }
     if (bc[2]) colors.ink = bc[2];
-    colors.accentInk = isDark(colors.accent) ? '#FFFFFF' : '#0B0B0F';
+    colors.accentInk = inkOn(colors.accent);
   } else if (brand.colors && typeof brand.colors === 'object') Object.assign(colors, brand.colors);
   return {
     bg: colors.bg, bg2: colors.bg2, ink: colors.ink, muted: colors.muted, accent: colors.accent, accentInk: colors.accentInk,
     fontDisplay: brand.font || base.fonts.display, fontBody: brand.fontBody || base.fonts.body,
-    textCase: base.case || 'none', radius: base.radius ?? 18, motionSpeed: base.motion?.speed ?? 1,
+    textCase: base.case || 'none', radius: base.radius ?? 18, motionSpeed: base.motion?.speed ?? 1, layout: brand.layout || base.layout || 'poster',
   };
 }
 
-function hexRgb(h) { const m = String(h).replace('#', '').match(/^([0-9a-f]{6})$/i); if (!m) return null; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-export function isDark(h) { const c = hexRgb(h); if (!c) return true; const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.4; }
-function shade(h, amt) { const c = hexRgb(h); if (!c) return h; return '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v + 255 * amt))).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+const cssText = (v) => String(v ?? '').replace(/[;{}<>\\"]/g, '');
+/** The look as plain CSS values. HyperFrames reads font names from CSS, so they must stand there literally. */
+export function lookCss(look) {
+  const plain = ['bg', 'bg2', 'ink', 'muted', 'accent', 'accentInk', 'textCase', 'radius'].filter((k) => look?.[k] !== undefined).map((k) => `--${k}: ${cssText(look[k])};`);
+  const fonts = ['fontDisplay', 'fontBody'].filter((k) => look?.[k]).map((k) => `--${k}: "${cssText(look[k])}";`);
+  return `\n      :root { ${[...plain, ...fonts].join(' ')} }\n      `;
+}
 
 // ---------------- html patching ----------------
 
@@ -113,7 +120,7 @@ function updateVariables(html, values) {
   const unknown = [];
   for (const [k, v] of Object.entries(values)) {
     if (v === undefined) continue;
-    if (!known.has(k)) { unknown.push(k); continue; }
+    if (!known.has(k)) { if (String(values[k] ?? '').trim()) unknown.push(k); continue; }
     const item = list.find((x) => x.id === k);
     item.default = item.type === 'number' ? Number(v) : typeof v === 'string' ? v.replace(/'/g, '’') : v;
   }
@@ -171,7 +178,7 @@ ${fontCss}
     .cap-inner {
       display: inline-block; max-width: ${L.maxW}px; text-align: center; direction: ${rtl ? 'rtl' : 'ltr'};
       font-family: ${font}; font-weight: 800; font-size: ${L.size}px; line-height: 1.18; color: #FFFFFF;
-      background: rgba(10, 10, 14, 0.62); padding: 0.16em 0.5em 0.2em; border-radius: 0.32em; opacity: 0;
+      background: rgba(12, 12, 16, 0.84); padding: 0.16em 0.5em 0.2em; border-radius: 0.32em; opacity: 0;
     }
     .cw { display: inline-block; white-space: pre; }
   </style>
@@ -181,7 +188,7 @@ ${groupHtml}
   <script>
     (function () {
       var G = ${data};
-      var ACCENT = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "${accent}";
+      var ACCENT = "${accent}";
       var tl = gsap.timeline({ paused: true });
       G.forEach(function (g, i) {
         var inner = "#cap-" + i + "-in";
@@ -213,6 +220,58 @@ export function projectFontCss(dir) {
     if (isFile(f)) parts.push(fs.readFileSync(f, 'utf8').trim());
   }
   return parts.length ? '\n' + parts.join('\n') + '\n' : '';
+}
+
+/** <audio> tags for voice, music and sound effects. Problems go into `warnings`. */
+/** A background clip that is shorter than its scenes plays again with a soft join, instead of leaving an empty picture. */
+function longEnough(dir, rel, from, need) {
+  const src = path.join(dir, rel); const have = round((probe(src).duration || need) - from, 3);
+  if (have >= need - 0.05 || have < 0.4) return { file: rel, start: from };
+  const out = `assets/video/${slugify(path.basename(rel, path.extname(rel)))}-loop-${Math.round(from * 10)}-${Math.ceil(need * 10)}.mp4`; const dst = path.join(dir, out);
+  if (isFile(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) return { file: out, start: 0 };
+  const ffmpeg = findFfmpeg();
+  if (!ffmpeg) return { file: rel, start: from };
+  const fade = Math.min(0.5, have / 4); const n = Math.min(12, Math.ceil((need - fade) / (have - fade)));
+  const inputs = Array.from({ length: n }, () => ['-ss', String(from), '-t', String(have), '-i', src]).flat();
+  const same = Array.from({ length: n }, (_, i) => `[${i}:v]fps=30,format=yuv420p,setsar=1,settb=AVTB[v${i}]`);
+  const joins = Array.from({ length: n - 1 }, (_, i) => `[${i ? `x${i}` : 'v0'}][v${i + 1}]xfade=transition=fade:duration=${fade}:offset=${round((i + 1) * (have - fade), 3)}[x${i + 1}]`);
+  const r = runCapture(ffmpeg, ['-y', '-v', 'error', ...inputs, '-filter_complex', [...same, ...joins].join(';'), '-map', `[x${n - 1}]`, '-an', '-t', String(round(need + 0.1, 2)), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-movflags', '+faststart', dst], { timeout: 300000, env: toolEnv() });
+  return r.code === 0 && isFile(dst) ? { file: out, start: 0 } : { file: rel, start: from };
+}
+
+export function audioTags({ dir, pj, slots, total, voiceOffset = 0.2, warnings, track = 5 }) {
+  const audio = [];
+  if (pj.voice?.file) {
+    const f = path.join(dir, pj.voice.file);
+    if (isFile(f)) {
+      const d = probe(f).duration || total;
+      audio.push(`<audio id="voiceover" class="clip" src="${pj.voice.file}" data-start="${voiceOffset}" data-duration="${round(Math.min(d, total - voiceOffset), 3)}" data-track-index="${track++}" data-volume="${pj.voice.volume ?? 1}"></audio>`);
+    } else warnings.push(`voice file not found: ${pj.voice.file}`);
+  }
+  if (pj.music?.file) {
+    const f = path.join(dir, pj.music.file);
+    if (isFile(f)) {
+      const ms = Number(pj.music.start || 0);
+      const d = (probe(f).duration || total) - ms;
+      if (d < total - 0.5) warnings.push(`music (${round(d, 1)}s) is shorter than the video (${total}s)`);
+      const vol = pj.music.volume ?? (pj.voice?.file ? 0.2 : 0.7);
+      audio.push(`<audio id="music" class="clip" src="${pj.music.file}" data-start="0" data-duration="${round(Math.min(d, total), 3)}" data-media-start="${ms}" data-track-index="${track++}" data-volume="${vol}" data-fade-in="${pj.music.fadeIn ?? 0.3}" data-fade-out="${pj.music.fadeOut ?? 1.5}"></audio>`);
+    } else warnings.push(`music file not found: ${pj.music.file}`);
+  }
+  const made = /^(on|true|yes|soft|auto)$/i.test(String(pj.sounds ?? '')) ? soundPlan(pj, slots).map((s) => ({ file: projectSound(dir, s.id), at: s.at, volume: s.volume, seconds: SOUNDS[s.id].seconds })) : [];
+  const lanes = [];                                              // sounds that overlap need their own track
+  [...(pj.sfx || []), ...made].forEach((s, i) => {
+    const f = path.join(dir, s.file || '');
+    if (!isFile(f)) { warnings.push(`sound effect not found: ${s.file}`); return; }
+    const at = typeof s.at === 'string' && slots.find((x) => x.id === s.at) ? slots.find((x) => x.id === s.at).start : Number(s.at || 0);
+    if (at >= total - 0.05) { warnings.push(`sound effect ${s.file} starts after the video ends`); return; }
+    const d = Math.min(s.seconds || probe(f).duration || 1, total - at);
+    let lane = lanes.findIndex((end) => end <= at);
+    if (lane < 0) lane = lanes.push(0) - 1;
+    lanes[lane] = at + d;
+    audio.push(`<audio id="sfx-${i}" class="clip" src="${s.file}" data-start="${round(at, 3)}" data-duration="${round(d, 3)}" data-track-index="${track + lane}" data-volume="${s.volume ?? 0.6}"></audio>`);
+  });
+  return audio;
 }
 
 // ---------------- build ----------------
@@ -265,7 +324,7 @@ export function buildProject(dir) {
     slots = scenesFromVoice(ids, timing.lines, { tail: Number(pj.voice?.tail ?? 1.8), fallback: 2 });
     const skipped = ids.filter((id) => !slots.some((s) => s.id === id));
     for (const id of skipped) html = removeSceneBlock(html, id);
-    if (skipped.length) warnings.push(`no room in the voice for scene(s) ${skipped.join(', ')}: add a [${skipped[0]}] line to SCRIPT.md (then tts + build), or remove the scene from project.json`);
+    if (skipped.length) warnings.push(`no room in the voice for scene(s) ${skipped.join(', ')}: add a [${skipped[0]}] line to SCRIPT.md (then run voice again), or remove the scene from project.json`);
   } else {
     let t = 0;
     slots = sceneList.map((s) => { const x = { id: s.id, start: round(t, 2), duration: Number(s.duration) || 2 }; t += x.duration; return x; });
@@ -286,46 +345,19 @@ export function buildProject(dir) {
     const span = slots.filter((s) => (pj.media.videoScenes || ['hook', 'value']).includes(s.id));
     if (span.length && isFile(path.join(dir, v))) {
       const vs = span[0].start; const ve = span[span.length - 1].start + span[span.length - 1].duration;
-      const vp = probe(path.join(dir, v));
-      const mediaStart = Number(pj.media.videoStart || 0);
-      const dur = round(Math.min(ve - vs, (vp.duration || ve - vs) - mediaStart), 3);
-      mediaBlock = `\n      <video id="bgvideo" class="clip" src="${v}" muted playsinline data-start="${vs}" data-duration="${dur}" data-media-start="${mediaStart}" data-track-index="1" style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;object-fit:cover;z-index:0"></video>\n` +
-        `      <div id="bgvideo-scrim" class="clip" data-start="${vs}" data-duration="${dur}" data-track-index="2" data-layout-ignore style="position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,0.30) 0%,rgba(0,0,0,0.12) 40%,rgba(0,0,0,0.70) 100%)"></div>\n      `;
+      const clip = longEnough(dir, v, Number(pj.media.videoStart || 0), ve - vs);
+      const mediaStart = clip.start;
+      const dur = round(Math.min(ve - vs, (probe(path.join(dir, clip.file)).duration || ve - vs) - mediaStart), 3);
+      mediaBlock = `\n      <video id="bgvideo" class="clip" src="${clip.file}" muted playsinline data-start="${vs}" data-duration="${dur}" data-media-start="${mediaStart}" data-track-index="1" style="position:absolute;left:0;top:0;width:${W}px;height:${H}px;object-fit:cover;z-index:0"></video>\n` +
+        `      <div id="bgvideo-scrim" class="clip" data-start="${vs}" data-duration="${dur}" data-track-index="2" data-layout-ignore style="position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,0.46) 0%,rgba(0,0,0,0.52) 30%,rgba(0,0,0,0.52) 65%,rgba(0,0,0,0.72) 100%)"></div>\n      `;
       rootClasses.push('has-bgvideo');
       if (dur < ve - vs - 0.05) warnings.push(`background video is shorter than the scenes it covers (${dur}s < ${round(ve - vs, 2)}s)`);
     } else warnings.push(`background video not found: ${v}`);
   }
   html = replaceBlock(html, 'media', mediaBlock).html;
 
-  // audio
-  const audio = [];
-  let track = 5;
-  if (pj.voice?.file) {
-    const f = path.join(dir, pj.voice.file);
-    if (isFile(f)) {
-      const d = probe(f).duration || total;
-      audio.push(`<audio id="voiceover" class="clip" src="${pj.voice.file}" data-start="${voiceOffset}" data-duration="${round(Math.min(d, total - voiceOffset), 3)}" data-track-index="${track++}" data-volume="${pj.voice.volume ?? 1}"></audio>`);
-    } else warnings.push(`voice file not found: ${pj.voice.file}`);
-  }
-  if (pj.music?.file) {
-    const f = path.join(dir, pj.music.file);
-    if (isFile(f)) {
-      const ms = Number(pj.music.start || 0);
-      const d = (probe(f).duration || total) - ms;
-      if (d < total - 0.5) warnings.push(`music (${round(d, 1)}s) is shorter than the video (${total}s)`);
-      const vol = pj.music.volume ?? (pj.voice?.file ? 0.2 : 0.7);
-      audio.push(`<audio id="music" class="clip" src="${pj.music.file}" data-start="0" data-duration="${round(Math.min(d, total), 3)}" data-media-start="${ms}" data-track-index="${track++}" data-volume="${vol}" data-fade-in="${pj.music.fadeIn ?? 0.3}" data-fade-out="${pj.music.fadeOut ?? 1.5}"></audio>`);
-    } else warnings.push(`music file not found: ${pj.music.file}`);
-  }
-  (pj.sfx || []).forEach((s, i) => {
-    const f = path.join(dir, s.file || '');
-    if (!isFile(f)) { warnings.push(`sound effect not found: ${s.file}`); return; }
-    const at = typeof s.at === 'string' && slots.find((x) => x.id === s.at) ? slots.find((x) => x.id === s.at).start : Number(s.at || 0);
-    const d = probe(f).duration || 1;
-    audio.push(`<audio id="sfx-${i}" class="clip" src="${s.file}" data-start="${round(at, 3)}" data-duration="${round(Math.min(d, total - at), 3)}" data-track-index="${track}" data-volume="${s.volume ?? 0.6}"></audio>`);
-  });
+  const audio = audioTags({ dir, pj, slots, total, voiceOffset, warnings });
   html = replaceBlock(html, 'audio', audio.length ? `\n      ${audio.join('\n      ')}\n      ` : '\n      ').html;
-
   // captions
   const capOn = pj.captions?.enabled !== false && timing && timing.lines.some((l) => (l.words || []).length);
   let capCount = 0;
@@ -335,25 +367,29 @@ export function buildProject(dir) {
     const vars = { ...(pj.look || {}) };
     const font = `"${lang.font && !BUNDLED_FONTS.includes(lang.font) ? lang.font : vars.fontBody || 'Inter'}", "Inter", sans-serif`;
     fs.mkdirSync(path.join(dir, 'compositions'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'compositions', 'captions.html'), captionsHtml({ groups, W, H, aspect: pj.aspect, rtl: lang.rtl, font, accent: vars.accent || '#FFD400', fontCss: projectFontCss(dir) }));
+    fs.writeFileSync(path.join(dir, 'compositions', 'captions.html'), captionsHtml({ groups, W, H, aspect: pj.aspect, rtl: lang.rtl, font, accent: readableOn(vars.accent || '#FFD400', '#15151A', 5), fontCss: projectFontCss(dir) }));
     html = replaceBlock(html, 'captions', `\n      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="${total}" data-track-index="3" data-track-kind="captions" data-width="${W}" data-height="${H}" style="position:absolute;inset:0;z-index:6"></div>\n      `).html;
   } else {
     html = replaceBlock(html, 'captions', '\n      ').html;
-    if (pj.captions?.enabled !== false && pj.voice?.file && !timing) warnings.push('captions are on but there is no voice timing yet (run tts, or transcribe a recording)');
+    if (pj.captions?.enabled !== false && pj.voice?.file && !timing) warnings.push('captions are on but there is no voice timing yet (run: studio.mjs voice <project>)');
   }
 
   // root
   html = patchTag(html, 'root', {
     'data-duration': total, 'data-width': W, 'data-height': H, 'data-aspect': pj.aspect,
     'data-orient': W > H ? 'landscape' : W < H ? 'portrait' : 'square', 'data-captions': capOn ? 'on' : 'off',
+    'data-layout': pj.look?.layout || null, 'data-tiktok': [].concat(pj.platforms || []).includes('tiktok') ? 'on' : null, 'data-script': ['latin', 'cyrillic', undefined].includes(lang.script) ? 'latin' : 'tall',
     class: rootClasses.length ? rootClasses.join(' ') : null,
   }).html;
+  html = patchTag(html, 'persist', { 'data-duration': total }).html;
 
   // fonts
   html = replaceBlock(html, 'fonts', projectFontCss(dir), { css: true }).html;
+  html = replaceBlock(html, 'look', lookCss(pj.look), { css: true }).html;
 
   // variables
   const values = { ...(pj.look || {}), ...(pj.copy || {}) };
+  if (values.layout && !html.includes('"id":"layout"')) delete values.layout; // templates and older projects with one layout
   for (const k of ['heroImage', 'proofImage', 'logo']) if (pj.media && pj.media[k] !== undefined) values[k] = pj.media[k];
   for (const k of ['heroImage', 'proofImage', 'logo']) if (values[k] && !isFile(path.join(dir, values[k]))) warnings.push(`${k} file not found: ${values[k]}`);
   const v = updateVariables(html, values);
@@ -372,6 +408,7 @@ export function buildProject(dir) {
 export async function buildAny(dir) {
   const pj = readJson(path.join(path.resolve(dir), 'project.json'), null);
   if (pj?.template === 'overlay') return (await import('./edit.mjs')).buildOverlay(dir);
+  if (pj?.template === 'montage') return (await import('./montage.mjs')).buildMontage(dir);
   return buildProject(dir);
 }
 
@@ -388,7 +425,7 @@ export async function cmdBuild(args) {
 
 // ---------------- new ----------------
 
-function copyDir(src, dst, { skip = [] } = {}) {
+export function copyDir(src, dst, { skip = [] } = {}) {
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
     if (skip.includes(e.name)) continue;
@@ -403,7 +440,7 @@ export function uniqueDir(parent, slug) {
   return d;
 }
 
-function briefMd(pj, brief) {
+export function briefMd(pj, brief) {
   const b = brief || {};
   const plat = loadPreset('platforms');
   const lines = [
@@ -439,6 +476,32 @@ function scriptSkeleton(scenes, typeId) {
   return lines.join('\n');
 }
 
+const SCENE_COPY = { value: /^(value|point)/, proof: /^proof/, offer: /^offer/ };
+export const sceneOfCopy = (key) => Object.keys(SCENE_COPY).find((s) => SCENE_COPY[s].test(key)) || null;
+
+/**
+ * Which scenes a new video gets. Without words yet: what fits the length. With real words: exactly the scenes that
+ * have some, so a placeholder quote or offer never slips in; the least important ones go when time is too short.
+ */
+export function scenesFor(spec, length, copy = {}, media = {}) {
+  const given = Object.entries(copy).filter(([, v]) => v && String(v).trim()).map(([k]) => k);
+  if (!given.some((k) => sceneOfCopy(k) || /^hook/.test(k))) return pickScenes(spec, length);
+  let kept = spec.map((s) => s.replace(/\?$/, '')).filter((s) => !SCENE_COPY[s] || given.some((k) => SCENE_COPY[s].test(k)) || (s === 'proof' && media.proofImage));
+  const most = Math.max(2, Math.floor(length / 2.4));
+  for (const drop of ['proof', 'value', 'offer']) if (kept.length > most) kept = kept.filter((s) => s !== drop);
+  return kept;
+}
+
+/** Lines nobody wrote stay empty: sample text such as "Limited time" would be a claim the person never made. */
+export function emptyLines(html, template, given = {}, brandName = '') {
+  const words = Object.entries(given || {}).filter(([, v]) => v && String(v).trim()).map(([k]) => k);
+  const real = template === 'intro' ? words.length > 0 || Boolean(brandName) : words.some((k) => sceneOfCopy(k) || /^hook/.test(k));
+  if (!real) return null;
+  let vars = [];
+  try { vars = JSON.parse(html.match(/data-composition-variables='([\s\S]*?)'/)?.[1] || '[]'); } catch { /* a template without variables */ }
+  return Object.fromEntries(vars.filter((v) => v.type === 'string' && !/^(font|logo|heroImage|proofImage|ctaText$)/.test(v.id)).map((v) => [v.id, '']));
+}
+
 export async function cmdNew(args) {
   const title = (args._.join(' ') || args.title || 'Untitled video').trim();
   const cfg = readConfig();
@@ -468,6 +531,7 @@ export async function cmdNew(args) {
   const look = resolveLook(styleId, brand);
   if (lang.font) { look.fontDisplay = lang.font; look.fontBody = lang.font; if (lang.script !== 'latin') look.textCase = 'none'; }
   const outDir = path.resolve(expandHome(a.out || eff.outputDir));
+  if (type.template === 'montage') return (await import('./montage.mjs')).newMontage({ title, args: a, json: args.json, type, typeId, platforms, aspect, size: A, length, language, languages, lang, styleId, brand, look, outDir, eff, brief });
   fs.mkdirSync(outDir, { recursive: true });
   const dir = uniqueDir(outDir, slugify(`${title}`));
   const slug = path.basename(dir);
@@ -491,18 +555,29 @@ export async function cmdNew(args) {
   // Scenes for this length.
   let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   const all = sceneIdsInHtml(html);
-  const scenes = template === 'ad' ? pickScenes(type.scenes, length).filter((s) => all.includes(s)) : all;
+  const wanted = a.scenes ? [].concat(a.scenes).flatMap((s) => String(s).split(',')).map((s) => s.trim()).filter(Boolean) : null;
+  for (const s of wanted || []) if (!all.includes(s)) throw new UserError(`Unknown scene "${s}".`, `Scenes: ${all.join(', ')}`);
+  const scenes = template !== 'ad' ? all : wanted ? all.filter((s) => wanted.includes(s)) : scenesFor(type.scenes, length, brief?.copy, brief?.media).filter((s) => all.includes(s));
   for (const s of all) if (!scenes.includes(s)) html = removeSceneBlock(html, s);
   fs.writeFileSync(path.join(dir, 'index.html'), html);
   const vt = loadPreset('video-types');
-  const slots = scenesFromWeights(scenes, type.weights, length, { min: template === 'intro' ? 1 : 1.5, mins: { ...(vt.minSeconds || {}), ...(type.minSeconds || {}) } });
+  const base = { ...(vt.minSeconds || {}), ...(type.minSeconds || {}) };
+  const fit = template === 'ad' ? fitMinimums(scenes, base, readingMinimums({ ...(brief?.copy || {}), brandName: '' }), length) : { mins: base };
+  const slots = scenesFromWeights(scenes, type.weights, length, { min: template === 'intro' ? 1 : 1.5, mins: fit.mins });
 
   const warnings = [];
+  if (fit.tight) warnings.push(`That is a lot of text for ${length} seconds. Shorten it, or make the video about ${fit.needed} seconds long.`);
   if (lang.font && !BUNDLED_FONTS.includes(lang.font) && !args.noFonts) {
     try { say(`> Downloading the ${lang.font} font for ${lang.name}...`); await downloadFont(lang.font, dir); }
     catch (e) { warnings.push(`font ${lang.font} not downloaded (${e.message}); run: studio.mjs fonts "${lang.font}" --project "${dir}"`); }
   }
 
+  if (brand.font && !lang.font && !BUNDLED_FONTS.includes(brand.font) && !args.noFonts) {
+    try { say(`> Downloading the ${brand.font} font...`); await downloadFont(brand.font, dir); }
+    catch (e) { warnings.push(`brand font ${brand.font} is not on Google Fonts (${e.message}); pick a similar one with: set "${dir}" font="..."`); }
+  }
+
+  const empty = emptyLines(html, template, brief?.copy, brand.name);
   const voiceSource = a.voice || (typeof eff.voice === 'object' ? (type.voice === 'none' && !cfg.defaults?.voice ? 'none' : eff.voice.source) : eff.voice) || type.voice;
   const pj = {
     version: 1, title, slug, template, type: typeId, typeLabel: type.label, effort: a.effort || eff.effort, mode: a.mode || eff.mode,
@@ -511,10 +586,12 @@ export async function cmdNew(args) {
     scenes: slots.map((s) => ({ id: s.id, duration: s.duration })),
     sync: 'voice',
     look,
-    copy: { brandName: brand.name || (brief?.copy?.brandName) || 'Brand', ...(brief?.copy || {}), ...(brand.cta ? { ctaText: brand.cta } : {}), ...(brand.website ? { ctaSub: brand.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') } : {}) },
+    copy: { ...(empty || {}), brandName: brand.name || (empty ? '' : 'Brand'), ...(brand.cta ? { ctaText: brand.cta } : {}), ...(brand.website ? { ctaSub: brand.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') } : {}), ...(brief?.copy || {}) },
+    brand: { name: brand.name || '', website: brand.website || '', colors: [].concat(brand.colors || []), font: brand.font || '' },
     media: { logo: brand.logo || '', heroImage: '', proofImage: '' },
     voice: voiceSource === 'none' ? null : { source: voiceSource, provider: a.voiceProvider || eff.voice?.provider || 'auto', gender: a.gender || eff.voice?.gender || 'female', tone: a.tone || eff.voice?.tone, file: '', timing: '', offset: 0.2, tail: 1.8 },
     music: { mood: a.music || type.music || eff.music?.mood, file: eff.music?.file || '', volume: null },
+    sounds: String(a.sounds ?? cfg.defaults?.sounds ?? type.sounds ?? eff.sounds ?? 'off').toLowerCase(),
     sfx: [],
     captions: { enabled: a.captions !== undefined ? !/^(off|false|no|0)$/i.test(String(a.captions)) : (type.captions === false ? false : eff.captions !== false), wordsPerGroup: 3 },
     variants: [],
@@ -548,8 +625,7 @@ export async function cmdNew(args) {
     warnings: [...warnings, ...built.warnings.filter((w) => !w.startsWith('placeholder'))],
     next: [
       'Fill project.json copy/media (real claims only) and SCRIPT.md',
-      pj.voice ? `studio.mjs tts --script "${path.join(dir, 'SCRIPT.md')}" --lang ${language} --out "${path.join(dir, 'assets', 'audio', 'voice.wav')}" then set voice.file/timing in project.json` : null,
-      `studio.mjs build "${dir}"`, `studio.mjs hf check (in ${dir})`, `studio.mjs render "${dir}"`,
+      pj.voice ? `studio.mjs voice "${dir}"` : null, `studio.mjs review "${dir}"`, `studio.mjs render "${dir}"`,
     ].filter(Boolean),
   };
   printResult(result, args.json, (r) => `Created ${r.dir}\n  ${r.type} · ${r.size} · ${r.length}s · ${r.language} · style ${r.style}\n  scenes: ${r.scenes.map((s) => `${s.id} ${s.duration}s`).join(', ')}${r.warnings.length ? '\n' + r.warnings.map((w) => `  ! ${w}`).join('\n') : ''}`);
@@ -570,8 +646,9 @@ export function parseJsonLoose(text) {
 export function summarizeCheck(stdout, stderr = '') {
   const j = parseJsonLoose(stdout) || parseJsonLoose(stderr);
   if (!j) {
-    const all = `${stdout}\n${stderr}`;
-    return { parsed: false, errors: /✗|\berror\b/i.test(all) ? 1 : 0, warnings: null, findings: [], text: all.slice(-1500) };
+    // No readable answer is never a pass: the page was simply not checked.
+    const text = `${stdout}\n${stderr}`.trim().slice(-1500);
+    return { parsed: false, ok: false, errors: 1, warnings: 0, findings: [{ section: '', severity: 'error', code: 'check_not_finished', message: 'The layout check did not finish, so nothing is known about this page yet.', fix: 'Run it again. If it keeps happening: studio.mjs doctor --fresh', at: null, selector: null }], text };
   }
   const findings = []; const sections = {};
   let errors = 0; let warnings = 0; let counted = false;
@@ -603,20 +680,63 @@ export function summarizeCheck(stdout, stderr = '') {
   }
   const rank = (f) => (/error/.test(f.severity) ? 0 : /warn/.test(f.severity) ? 1 : 2);
   findings.sort((a, b) => rank(a) - rank(b));
-  return { parsed: true, ok: errors === 0, errors, warnings, sections, findings: findings.slice(0, 40) };
+  return { parsed: true, ok: errors === 0, errors, warnings, sections, findings: findings.slice(0, 200) };
 }
 
-function formatFindings(list, max = 25) {
+/** Notes that say nothing useful about this video: how our templates are built, and the safe areas of apps it isn't made for. */
+const BY_DESIGN = new Set(['nested_structure_needs_subcomposition', 'timeline_track_too_dense', 'duplicate_media_discovery_risk', 'composition_file_too_large', 'audio_none']);
+const APP_NAMES = { tiktok: 'TikTok', shorts: 'Shorts', reels: 'Reels', stories: 'Reels', whatsapp: 'Reels' };
+export function relevantFindings(summary, pj, starts = []) {
+  if (!summary.parsed || !pj?.template) return { ...summary, findings: summary.findings.slice(0, 40) };
+  const apps = new Set([].concat(pj.platforms || []).map((p) => APP_NAMES[p]).filter(Boolean));
+  const skip = (f) => {
+    if (/error/.test(f.severity)) return false;
+    if (BY_DESIGN.has(f.code) || (f.code === 'container_overflow' && f.severity === 'info')) return true;
+    // Text that is still coming in has no contrast yet; the settled text is measured at other moments.
+    if (f.code === 'contrast_aa_failure' && Number(f.message.match(/Contrast is ([\d.]+)/)?.[1]) < 1.5 && starts.some((s) => f.at >= s && f.at < s + 0.5)) return true;
+    const zones = f.code === 'outside_safe_zone' ? (f.message.split('outside the safe area:')[1] || '').match(/TikTok|Shorts|Reels/g) || [] : [];
+    return zones.length > 0 && !zones.some((z) => apps.has(z));
+  };
+  const hidden = summary.findings.filter(skip);
+  return {
+    ...summary, warnings: Math.max(0, summary.warnings - hidden.filter((f) => /warn/.test(f.severity)).length),
+    findings: summary.findings.filter((f) => !skip(f)).slice(0, 40).map((f) => ({ ...f, message: f.message.replace(/;? see references\/[\w-]+\.md/, '') })),
+    sections: summary.errors ? summary.sections : undefined,
+    hidden: hidden.length ? { count: hidden.length, codes: [...new Set(hidden.map((f) => f.code))] } : null,
+  };
+}
+
+/** The same page with the same files needs no second check, so `render` can start right after a passed `check`. */
+function pageStamp(dir) {
+  const h = crypto.createHash('sha1');
+  h.update(fs.readFileSync(path.join(dir, 'index.html')));
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const s = fs.statSync(f); h.update(`${path.relative(dir, f)}:${s.size}:${Math.round(s.mtimeMs)}`); } } };
+  if (isDir(path.join(dir, 'assets'))) walk(path.join(dir, 'assets'));
+  return h.digest('hex');
+}
+const stampFile = (dir) => path.join(dir, '.history', 'checked.json');
+export async function checkPage(dir, pj, { reuse = false } = {}) {
+  const stamp = pageStamp(dir);
+  if (reuse && readJson(stampFile(dir), null)?.stamp === stamp) return { parsed: true, ok: true, errors: 0, warnings: 0, findings: [], reused: true };
+  let r = await hyperframes(['check', '--json'], { cwd: dir, timeout: 900000 });
+  let sum = summarizeCheck(r.stdout, r.stderr);
+  if (!sum.parsed) { say('> The layout check gave no answer; trying once more...'); r = await hyperframes(['check', '--json'], { cwd: dir, timeout: 900000 }); sum = summarizeCheck(r.stdout, r.stderr); }
+  const starts = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/<section id="s-[\w-]+"[^>]*data-start="([\d.]+)"/g)].map((m) => Number(m[1]));
+  const s = relevantFindings(sum, pj, starts);
+  if (s.parsed && !s.errors) { fs.mkdirSync(path.join(dir, '.history'), { recursive: true }); writeJson(stampFile(dir), { stamp, at: new Date().toISOString() }); }
+  return { exitCode: r.code, ...s };
+}
+
+export function formatFindings(list, max = 25) {
   return (list || []).slice(0, max).map((f) => `  [${f.severity}] ${f.section ? f.section + '/' : ''}${f.code}${f.at != null ? ` @${f.at}s` : ''}: ${f.message}${f.fix ? `\n     fix: ${f.fix}` : ''}`).join('\n');
 }
 
 export async function cmdCheck(args) {
   const dir = path.resolve(args._[0] || '.');
   if (!isFile(path.join(dir, 'index.html'))) throw new UserError(`No index.html in ${dir}.`, 'Pass the project folder: studio.mjs check <project>');
-  const r = await hyperframes(['check', '--json'], { cwd: dir, timeout: 900000 });
-  const s = summarizeCheck(r.stdout, r.stderr);
-  printResult({ dir, exitCode: r.code, ...s }, args.json, (x) => `${x.errors ? 'FAIL' : 'OK'}: ${x.errors} errors, ${x.warnings ?? '?'} warnings\n` +
-    (x.parsed ? formatFindings(x.findings) : x.text));
+  const s = await checkPage(dir, readJson(path.join(dir, 'project.json'), null));
+  printResult({ dir, ...s }, args.json, (x) => `${x.errors ? 'FAIL' : 'OK'}: ${x.errors} errors, ${x.warnings} warnings\n` +
+    formatFindings(x.findings) + (x.parsed ? '' : `\n${x.text}`));
   if (s.errors) process.exitCode = 4;
 }
 
@@ -626,8 +746,7 @@ export async function cmdRender(args) {
   if (pj && !args.noBuild) await buildAny(dir);
   const quality = args.quality || ({ quick: 'draft', standard: 'looks', polished: 'delivery' }[pj?.effort] || 'looks');
   if (!args.noCheck) {
-    const c = await hyperframes(['check', '--json'], { cwd: dir, timeout: 900000 });
-    const s = summarizeCheck(c.stdout, c.stderr);
+    const s = await checkPage(dir, pj, { reuse: true });
     if (s.errors && !args.force) {
       printResult({ ok: false, stage: 'check', ...s }, args.json, (x) => `Check failed with ${x.errors} errors; fix them or pass --force.\n` + formatFindings((x.findings || []).filter((f) => /error/.test(f.severity))));
       process.exitCode = 4;
@@ -670,7 +789,7 @@ export async function cmdClone(args) {
   const language = args.lang ? String(args.lang).toLowerCase() : pj.language;
   const suffix = args.suffix || (args.lang ? language : args.platform ? String(args.platform) : 'copy');
   const dst = uniqueDir(path.dirname(src), `${pj.slug}-${slugify(suffix)}`);
-  copyDir(src, dst, { skip: ['renders', 'exports', '.hyperframes', 'node_modules'] });
+  copyDir(src, dst, { skip: ['renders', 'exports', 'stills', '.history', '.hyperframes', 'node_modules'] });
   const np = readJson(path.join(dst, 'project.json'));
   np.slug = path.basename(dst);
   const warnings = [];
@@ -678,12 +797,12 @@ export async function cmdClone(args) {
     const langs = loadPreset('languages').languages;
     const lang = langs[language] || langs[language.split('-')[0]] || { name: language };
     np.language = language; np.languageName = lang.name;
-    if (np.voice) { np.voice.file = ''; np.voice.timing = ''; }
+    if (np.voice) { np.voice = { ...np.voice, source: 'ai', file: '', timing: '' }; delete np.voice.voice; }
     if (lang.font) {
       np.look.fontDisplay = lang.font; np.look.fontBody = lang.font; if (lang.script !== 'latin') np.look.textCase = 'none';
       if (!BUNDLED_FONTS.includes(lang.font)) { try { await downloadFont(lang.font, dst); } catch (e) { warnings.push(`font not downloaded: ${e.message}`); } }
     }
-    warnings.push(`translate project.json "copy" and SCRIPT.md into ${lang.name}, then run tts and build`);
+    warnings.push(`translate project.json "copy" and SCRIPT.md into ${lang.name}, then ${np.voice ? 'run voice' : 'build'} and review`);
   }
   if (args.platform) {
     const plat = loadPreset('platforms');
@@ -693,7 +812,7 @@ export async function cmdClone(args) {
     np.aspect = p ? p.aspect : args.platform; np.width = A.width; np.height = A.height; np.platforms = [args.platform];
   }
   writeJson(path.join(dst, 'project.json'), np);
-  const built = buildProject(dst);
+  const built = await buildAny(dst);
   printResult({ dir: dst, language: np.language, size: built.size, warnings: [...warnings, ...built.warnings] }, args.json, (r) => `Cloned to ${r.dir}\n${r.warnings.map((w) => `  ! ${w}`).join('\n')}`);
 }
 

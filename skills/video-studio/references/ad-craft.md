@@ -32,6 +32,9 @@ stop the scroll, make one point, make the next step obvious.
 
 Write three hooks from different angles; the person chooses one, the others can become A/B variants.
 
+Worn-out lines sell nothing: "Elevate your…", "Unlock…", "Say goodbye to…", "Game-changer", "In today's world". Say what
+it does, for whom, in words a friend would use. `studio words` points them out.
+
 ## Structures by type (`presets/video-types.json`)
 
 | Type | Default | Lengths | Beats |
@@ -76,4 +79,5 @@ CTA wording. Put them in `project.json.variants` and `studio render <p> --varian
 | Too much text | Move detail into the voice; one line per scene on screen. |
 | Weak proof | Replace adjectives with a real number or quote, or drop the scene. |
 | CTA ignored | Make it a verb, repeat it in voice and text, hold the end card 3 s. |
-| Looks generic | Use their real photos, logo and colours; style "brand". |
+| Looks generic | Use their real photos, logo and colours; `studio looks` for another layout. |
+| Only one thing to say | Good. One point fills the scene as a big statement. |

@@ -11,6 +11,7 @@ import {
   findUnder, toolEnv, hyperframes,
 } from './tools.mjs';
 import { runDoctor, clearDoctorCache, hyperframesSkillsInstalled } from './doctor.mjs';
+import { skillInfo } from './update.mjs';
 
 const PROFILES = {
   core: ['ffmpeg', 'hyperframes', 'chrome'],
@@ -22,7 +23,9 @@ function hasCmd(cmd, args = ['--version']) {
   return r.code === 0;
 }
 
-function canSudoSilently() { return !IS_WIN && hasCmd('sudo', ['-n', 'true']); }
+const isRoot = () => typeof process.getuid === 'function' && process.getuid() === 0;
+/** Prefix for package managers: nothing as root (containers, cloud sessions), silent sudo when allowed, else null. */
+function rootPrefix() { return isRoot() ? [] : !IS_WIN && hasCmd('sudo', ['-n', 'true']) ? ['sudo', '-n'] : null; }
 
 function linuxPkgManager() {
   for (const [bin, install] of [['apt-get', ['install', '-y']], ['dnf', ['install', '-y']], ['pacman', ['-S', '--noconfirm']], ['zypper', ['install', '-y']]]) {
@@ -74,9 +77,12 @@ async function stepFfmpeg(ctx) {
     await runLive('brew', ['install', 'ffmpeg']);
   } else if (!IS_WIN) {
     const pm = linuxPkgManager();
-    if (pm && canSudoSilently()) {
+    const pre = pm && rootPrefix();
+    if (pre) {
       say(`> Installing FFmpeg with ${pm.bin}...`);
-      await runLive('sudo', ['-n', pm.bin, ...pm.install, 'ffmpeg']);
+      const run = (...a) => { const [cmd, ...rest] = [...pre, pm.bin, ...a]; return runLive(cmd, rest); };
+      if (pm.bin === 'apt-get') await run('update', '-qq');
+      await run(...pm.install, 'ffmpeg');
     }
   }
   if (!findFfmpeg() && (IS_WIN || process.platform === 'linux')) {
@@ -97,23 +103,28 @@ async function stepFfmpeg(ctx) {
   return ok ? { status: 'done', detail: findFfmpeg() } : { status: 'failed', fix: IS_MAC ? 'brew install ffmpeg' : 'Install FFmpeg 6+ from https://ffmpeg.org/download.html and run: studio.mjs config set-tool ffmpeg <path-to-ffmpeg>' };
 }
 
+/** Does this HyperFrames start here? (0.10+ refuses Node.js older than 22.19.) */
+function hyperframesStarts(hf) {
+  if (!hf) return false;
+  return runCapture(hf.cmd, [...hf.args, '--version'], { env: toolEnv(), timeout: 60000 }).code === 0;
+}
+
+// The version the templates were tested with goes into a private folder, so a HyperFrames the person installed
+// themselves is never changed. One that already works is used as it is.
 async function stepHyperframes(ctx) {
   const existing = findHyperframes({ allowNpx: false });
-  if (existing && !ctx.upgrade) return { status: 'skipped', detail: `already installed (${existing.entry})` };
-  if (ctx.dry) return { status: 'planned', detail: 'npm install -g hyperframes@latest' };
+  const works = hyperframesStarts(existing);
+  if (works && !ctx.upgrade) return { status: 'skipped', detail: `already installed (${existing.entry})` };
+  const want = ctx.hyperframes || skillInfo().tools.hyperframes || 'latest';
+  const prefix = path.join(studioHome(), 'npm-global');
+  if (ctx.dry) return { status: 'planned', detail: `HyperFrames ${want} from npm, private copy in ${prefix}${existing && !works ? ' (the installed one does not start with this Node.js)' : ''}` };
   const npm = npmCommand('npm');
   if (!npm) return { status: 'failed', fix: 'npm not found: reinstall Node.js 22 LTS from https://nodejs.org' };
-  say('> Installing the HyperFrames CLI (npm install -g hyperframes)...');
-  let code = await runLive(npm.cmd, [...npm.args, 'install', '-g', 'hyperframes@latest', '--no-fund', '--no-audit']);
-  if (code !== 0 || !findHyperframes({ allowNpx: false })) {
-    const prefix = path.join(studioHome(), 'npm-global');
-    say(`  global install failed (permissions?). Installing into ${prefix} instead...`);
-    code = await runLive(npm.cmd, [...npm.args, 'install', '-g', '--prefix', prefix, 'hyperframes@latest', '--no-fund', '--no-audit']);
-    const entry = [path.join(prefix, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs'), path.join(prefix, 'lib', 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs')].find(isFile);
-    if (entry) saveTool('hyperframes', entry);
-  }
-  const hf = findHyperframes({ allowNpx: false });
-  return hf ? { status: 'done', detail: hf.entry } : { status: 'failed', fix: 'Run in a terminal: npm install -g hyperframes' };
+  say(`> Installing HyperFrames ${want} into ${prefix}...`);
+  await runLive(npm.cmd, [...npm.args, 'install', '-g', '--prefix', prefix, `hyperframes@${want}`, '--no-fund', '--no-audit', '--loglevel', 'error']);
+  const entry = [path.join(prefix, 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs'), path.join(prefix, 'lib', 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs')].find(isFile);
+  if (entry && hyperframesStarts({ cmd: process.execPath, args: [entry] })) { saveTool('hyperframes', entry); return { status: 'done', detail: `${want} at ${entry}` }; }
+  return { status: 'failed', fix: `Run in a terminal: npm install -g hyperframes@${want}` };
 }
 
 async function stepChrome(ctx) {
@@ -231,7 +242,7 @@ export async function cmdSetup(args) {
   const unknown = steps.filter((s) => !STEPS[s]);
   if (unknown.length) throw new UserError(`Unknown setup step(s): ${unknown.join(', ')}`, `Steps: ${Object.keys(STEPS).join(', ')}`);
 
-  const ctx = { dry: !args.yes, upgrade: Boolean(args.upgrade), has: () => false };
+  const ctx = { dry: !args.yes, upgrade: Boolean(args.upgrade || args.hyperframes), hyperframes: args.hyperframes || null, has: () => false };
   if (ctx.dry) {
     // A plan should only list what is really missing.
     const before = await runDoctor();

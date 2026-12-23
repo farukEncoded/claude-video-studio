@@ -89,8 +89,10 @@ function filterArgs(ffmpeg, graph, tmpDir) {
   return ffMajor(ffmpeg) >= 7 ? ['-/filter_complex', f] : ['-filter_complex_script', f];
 }
 
-function measureLoudness(ffmpeg, file, target) {
-  const r = runCapture(ffmpeg, ['-hide_banner', '-nostats', '-i', file, '-vn', '-af', `loudnorm=I=${target.I}:TP=${target.TP}:LRA=${target.LRA}:print_format=json`, '-f', 'null', '-'], { timeout: 900000 });
+const trimArgs = (trim) => (trim ? ['-ss', String(trim.start), '-t', String(trim.duration)] : []);
+
+function measureLoudness(ffmpeg, file, target, trim) {
+  const r = runCapture(ffmpeg, ['-hide_banner', '-nostats', ...trimArgs(trim), '-i', file, '-vn', '-af', `loudnorm=I=${target.I}:TP=${target.TP}:LRA=${target.LRA}:print_format=json`, '-f', 'null', '-'], { timeout: 900000 });
   const m = r.stderr.match(/\{[\s\S]*?"input_i"[\s\S]*?\}/);
   if (!m) return null;
   try { return JSON.parse(m[0]); } catch { return null; }
@@ -106,10 +108,24 @@ function integratedLoudness(ffmpeg, file) {
   };
 }
 
+/** FFmpeg steps that bring a picture to W x H. crop fills the frame, pad shows it whole on a blurred copy, fit adds bars. */
+export function fitFilter(W, H, mode = 'crop', { fx = 0.5, fy = 0.5, tag = '' } = {}) {
+  if (mode === 'fit') return `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`;
+  if (mode === 'pad') return `split[a${tag}][b${tag}];[a${tag}]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=40,eq=brightness=-0.08[bg${tag}];[b${tag}]scale=${W}:${H}:force_original_aspect_ratio=decrease[fg${tag}];[bg${tag}][fg${tag}]overlay=(W-w)/2:(H-h)/2,setsar=1`;
+  return `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}:(iw-${W})*${fx}:(ih-${H})*${fy},setsar=1`;
+}
+
 /**
  * Export for platforms. Reframe when aspects differ: crop (centre, or --focus x/y 0..1), pad (blurred fill) or fit (bars).
  */
 export async function cmdExport(args) {
+  const x = await exportVideo(args);
+  printResult(x, args.json, (r) => r.results.map((o) =>
+    `${o.platform}: ${o.file}${o.loudness ? `  (${o.loudness.lufs} LUFS, peak ${o.loudness.truePeak} dBFS)` : ''}${o.reframed && o.reframed !== 'no' ? `  [reframed: ${o.reframed}; check nothing important is cut]` : ''}`).join('\n'));
+}
+
+/** args as for `export`; args.trim = { start, duration } exports only that part. */
+export async function exportVideo(args) {
   const [input] = args._;
   if (!input) throw new UserError('Usage: export <video> --platform reels[,feed,youtube] [--out-dir exports] [--name NAME] [--reframe crop|pad|fit]');
   const { ffmpeg } = requireFfmpeg();
@@ -123,7 +139,7 @@ export async function cmdExport(args) {
   const name = args.name || path.parse(input).name;
   const target = presets.encode.loudness;
   const fps = Number(args.fps || (p.fps && p.fps <= 60 ? Math.round(p.fps) : 30)) || 30;
-  const loud = p.hasAudio ? measureLoudness(ffmpeg, input, target) : null;
+  const loud = p.hasAudio ? measureLoudness(ffmpeg, input, target, args.trim) : null;
   const results = [];
   const done = new Map();
   // HDR (HLG / PQ) phone footage: tone-map to SDR BT.709 so colours don't look washed out.
@@ -148,17 +164,10 @@ export async function cmdExport(args) {
     const mode = args.reframe || 'crop';
     const fx = Math.min(1, Math.max(0, Number(args.focusX ?? 0.5)));
     const fy = Math.min(1, Math.max(0, Number(args.focusY ?? 0.5)));
-    let vf;
-    if (!p.width) vf = null;
-    else if (p.aspect === spec.aspect || mode === 'fit') {
-      vf = `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1`;
-    } else if (mode === 'pad') {
-      vf = `split[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=40,eq=brightness=-0.08[bg];[b]scale=${W}:${H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1`;
-    } else {
-      vf = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}:(iw-${W})*${fx}:(ih-${H})*${fy},setsar=1`;
-    }
+    if (!['crop', 'pad', 'fit'].includes(mode)) throw new UserError(`Unknown reframe "${mode}".`, 'Use crop (fills the frame), pad (whole picture on a blurred background) or fit (bars)');
+    const vf = !p.width ? null : fitFilter(W, H, p.aspect === spec.aspect ? 'fit' : mode, { fx, fy });
     const enc = presets.encode;
-    const argv = ['-y', '-hide_banner', '-v', 'error', '-stats', '-i', input];
+    const argv = ['-y', '-hide_banner', '-v', 'error', '-stats', ...trimArgs(args.trim), '-i', input];
     if (vf) argv.push('-vf', `${hdrChain}${vf},fps=${fps},format=${enc.video.pixfmt}`);
     argv.push('-c:v', enc.video.codec, '-profile:v', enc.video.profile, '-pix_fmt', enc.video.pixfmt, '-crf', String(args.crf || enc.video.crf), '-preset', args.fast ? 'veryfast' : enc.video.preset);
     if (hdrChain) argv.push('-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709');
@@ -174,14 +183,19 @@ export async function cmdExport(args) {
     if (r.code !== 0) throw new UserError(`Export for ${plat} failed: ${r.stderr.trim().slice(-500)}`);
     const q = p.hasAudio ? integratedLoudness(ffmpeg, out) : null;
     done.set(key, out);
-    results.push({ platform: plat, label: spec.label, file: out, width: W, height: H, fps, reframed: p.aspect !== spec.aspect ? mode : 'no', loudness: q, recommendedSeconds: spec.recommended || null, duration: p.duration });
+    results.push({ platform: plat, label: spec.label, file: out, width: W, height: H, fps, reframed: p.aspect !== spec.aspect ? mode : 'no', loudness: q, recommendedSeconds: spec.recommended || null, duration: args.trim ? args.trim.duration : p.duration });
   }
-  printResult({ input: p.file, outDir, results }, args.json, (x) => x.results.map((r) =>
-    `${r.platform}: ${r.file}${r.loudness ? `  (${r.loudness.lufs} LUFS, peak ${r.loudness.truePeak} dBFS)` : ''}${r.reframed && r.reframed !== 'no' ? `  [reframed: ${r.reframed}; check nothing important is cut]` : ''}`).join('\n'));
+  return { input: p.file, outDir, results };
 }
 
 /** Remove silences and long pauses. Works for video (keeps lip-sync) and audio-only files. */
 export async function cmdCutSilence(args) {
+  printResult(cutPauses(args), args.json, (x) => (x.output ? `Saved ${x.output}: ${fmtSeconds(x.duration)} -> ${fmtSeconds(x.newDuration)} (${x.segments} segments, ${fmtSeconds(x.removedSeconds)} of pauses removed).`
+    : `${fmtSeconds(x.duration)} -> ${fmtSeconds(x.newDuration)}: ${x.silencesFound} pauses, ${fmtSeconds(x.removedSeconds)} would go. Nothing was written.`));
+}
+
+/** Removes the pauses and returns what was done (or would be, with dryRun). */
+export function cutPauses(args) {
   const [input] = args._;
   if (!input) throw new UserError('Usage: cut-silence <file> [--out out.mp4] [--threshold -35] [--min-silence 0.45] [--pad 0.12] [--dry-run]');
   const { ffmpeg } = requireFfmpeg();
@@ -195,7 +209,7 @@ export async function cmdCutSilence(args) {
   const keep = keepSegments(silences, p.duration, { pad, minKeep: 0.15 });
   const kept = keep.reduce((s, k) => s + (k.end - k.start), 0);
   const plan = { input: p.file, duration: p.duration, silencesFound: silences.length, segments: keep.length, newDuration: round(kept, 2), removedSeconds: round(p.duration - kept, 2) };
-  if (args.dryRun || keep.length === 0) return printResult({ ...plan, dryRun: true, keep }, args.json);
+  if (args.dryRun || keep.length === 0) return { ...plan, dryRun: true, keep };
   const isVideo = p.kind === 'video';
   const out = path.resolve(args.out || path.join(path.dirname(input), `${path.parse(input).name}_cut${isVideo ? '.mp4' : '.wav'}`));
   const parts = [];
@@ -215,7 +229,7 @@ export async function cmdCutSilence(args) {
   say(`> Cutting ${keep.length} segments (removing ${fmtSeconds(plan.removedSeconds)})...`);
   const r = runCapture(ffmpeg, argv, { timeout: 7200000 });
   if (r.code !== 0) throw new UserError(`Cut failed: ${r.stderr.trim().slice(-500)}`);
-  printResult({ ...plan, output: out }, args.json, (x) => `Saved ${x.output}: ${fmtSeconds(x.duration)} -> ${fmtSeconds(x.newDuration)} (${x.segments} segments, ${fmtSeconds(x.removedSeconds)} of pauses removed).`);
+  return { ...plan, output: out };
 }
 
 /** 16-bit PCM WAV bytes from raw little-endian samples. */

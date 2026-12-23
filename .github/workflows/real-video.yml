@@ -1,0 +1,74 @@
+name: real video
+
+# A clean computer, the real installer, a real video: what a new user goes through on Windows, macOS and Linux.
+on:
+  push:
+    branches: [main]
+    paths: ['skills/**', 'install.*', '.github/workflows/real-video.yml', 'tests/real/**']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  first-video:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the skill and the tools (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File install.ps1
+      - name: Install the skill and the tools
+        if: runner.os != 'Windows'
+        run: bash install.sh
+      - name: Make a video
+        shell: bash
+        run: node tests/real/first-video.mjs "$HOME/.claude/skills/video-studio" "$RUNNER_TEMP/videos"
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-video-${{ matrix.os }}
+          path: ${{ runner.temp }}/videos/report
+          if-no-files-found: ignore
+
+  voice-and-captions:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Everything, with the free voice and speech recognition
+        run: bash install.sh --full
+      - name: Make a video that talks, then listen to it
+        run: node tests/real/first-video.mjs "$HOME/.claude/skills/video-studio" "$RUNNER_TEMP/videos" --voice
+
+  newest-hyperframes:
+    if: github.event_name != 'push'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The newest HyperFrames instead of the tested one (information only)
+        run: |
+          npm install -g hyperframes@latest --no-fund --no-audit
+          bash install.sh
+          node tests/real/first-video.mjs "$HOME/.claude/skills/video-studio" "$RUNNER_TEMP/videos"

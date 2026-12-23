@@ -1,38 +1,60 @@
 # Video Studio for Claude
 
-Make and edit videos by chatting with Claude. Say what you need ("a 15-second Reels ad for my website"), answer a
-few quick questions, and get finished MP4s sized for each platform, with voice-over and captions in 31 languages.
-It also edits videos you already have: cut the pauses, add word-timed captions and your logo, resize for Reels,
-Feed or YouTube.
+Make and edit videos by chatting with Claude. Say what you need, answer a few quick questions, approve the pictures, and
+get finished MP4s sized for Reels, TikTok, YouTube or your website. Free, open source, and made on your own computer.
 
-Video Studio is an open-source agent skill (a `SKILL.md` folder Claude loads when it is relevant) built on
-[HyperFrames](https://github.com/heygen-com/hyperframes) (HTML → video) and [FFmpeg](https://ffmpeg.org).
-Everything renders on your own computer. It installs the tools it needs, and it only asks for an API key when
-a feature needs one.
+![The same bakery ad in six looks: bold, minimal, luxury, playful, tech and corporate](docs/img/looks.jpg)
 
-## What it does
+## Start with one line
 
-- **Create:** ads, promos, intros, explainers, product demos and announcements. Give it a website, a script,
-  notes, images, a logo or a whole folder; it writes the words with you, then voices, animates, checks and renders.
-- **Free music:** no track? It finds free music and sound effects whose licences allow ads (CC0, public domain,
-  CC BY via [Openverse](https://openverse.org): Jamendo, ccMixter, Freesound, Wikimedia), lets you pick and listen,
-  downloads it into the project and keeps the credit line you need for the post.
-- **Edit:** cut silences and pauses, add captions (transcribed locally), put your logo on, add music under a voice,
-  add an intro or end card, and export for every platform at the right loudness.
-- **Remember your defaults:** platform, language, voice, style, brand colours and logo, output folder. Change them
-  in chat ("make Spanish my default language") or keep named presets per client.
-- **Speak 31 languages:** English, Spanish, French, German, Italian, Portuguese, Dutch, Polish, Romanian, Swedish,
-  Turkish, Russian, Ukrainian, Arabic, Persian, Urdu, Hebrew, Hindi, Marathi, Bengali, Tamil, Telugu, Indonesian,
-  Malay, Filipino, Vietnamese, Thai, Japanese, Chinese, Korean and British English, with the right fonts and
-  right-to-left layout where needed.
-- **Platforms:** Reels, TikTok, Shorts, Stories, WhatsApp Status (9:16) · YouTube, website, X (16:9) ·
-  Feed, LinkedIn (4:5) · square (1:1).
+Paste this into **Claude Code** (the Code tab of the Claude desktop app, a terminal, or your editor):
+
+> Install the video-studio skill from https://github.com/farukEncoded/claude-video-studio and start it.
+
+Claude shows you what it will install, asks once, and walks you through your first video. It follows
+[INSTALL.md](INSTALL.md). Other ways to install are [below](#install).
+
+## What you can ask for
+
+| You want | Say something like |
+|---|---|
+| An offer on Instagram | "Make a 15-second reel for my bakery. Two for one on rolls until Sunday. Photos are in `D:\Shop\rolls`." |
+| An ad from your product page | "Turn https://example.com/lamp into a 20-second ad. Use only the facts on the page." |
+| Photos into a film | "Turn the photos in `Pictures\Trip` into a 30-second video with calm music." |
+| A channel opener | "Make a 5-second intro for my channel with this logo." |
+| Something explained | "Explain how our delivery works in three steps, 45 seconds, friendly voice." |
+| Clips from a long video | "Find the three best moments in `podcast.mp4` and make reels with captions." |
+| A clean talking video | "Cut the pauses from `interview.mp4`, add captions and my logo." |
+| The same in another language | "Make my last video in Spanish and Hindi." |
+| A small change | "Make the headline shorter and the yellow darker." · "Undo that." |
+
+No idea yet? Say **"Show me ideas for my hair salon"**. It knows 18 common jobs and gives you prompts to copy.
+
+## How it goes
+
+1. **A few choices**, only what you have not said yet, with a recommended answer each time.
+2. **Your material:** a website, notes, a script, photos, a logo, footage, a whole folder. It never invents prices, reviews
+   or claims. No photos? It finds free ones.
+3. **Words first:** the plan, the script and three opening lines for you to choose from.
+4. **Look:** your video in three looks on one picture. Pick one.
+5. **Voice and music:** a free AI voice, your own recording, or none; free music you can listen to first.
+6. **One sheet with every scene** to approve, then it renders and sizes the files for each platform.
+
+Change anything later: words, colours, photos, music, length. Small changes take seconds, with undo.
+
+## Where it works
+
+| Place | |
+|---|---|
+| Claude Code on Windows, macOS or Linux | Everything |
+| Claude Code in the cloud | Not tested yet. Put `skills/video-studio` in your repository's `.claude/skills/` |
+| Claude app or claude.ai, without Claude Code | Planning, scripts and shot lists. Finished MP4s need Claude Code on a computer |
 
 ## Install
 
-Pick one. All of them end the same way: open Claude Code and ask for a video.
+**Ask Claude** with the line at the top. Or choose one of these (only one, so it does not load twice):
 
-**1. Claude Code plugin (recommended)**
+<details><summary><b>Claude Code plugin</b></summary>
 
 In Claude Code:
 
@@ -41,16 +63,10 @@ In Claude Code:
 /plugin install video-studio@video-studio
 ```
 
-Or from a terminal:
+Or in a terminal: `claude plugin install video-studio --marketplace farukEncoded/claude-video-studio`
+</details>
 
-```
-claude plugin install video-studio --marketplace farukEncoded/claude-video-studio
-```
-
-The first time you use it, the skill checks your computer and offers to install the video tools (it shows the
-plan and asks first).
-
-**2. One-line installer (skill + video tools in one go)**
+<details><summary><b>One-line installer</b> (skill and video tools together)</summary>
 
 Windows (PowerShell):
 
@@ -58,142 +74,108 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.ps1 | iex
 ```
 
-macOS / Linux:
+macOS, Linux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.sh | bash
 ```
 
-This copies the skill into `~/.claude/skills/video-studio` and installs whatever is missing: Node.js 22+,
-FFmpeg, HyperFrames and its headless Chrome. Options:
-
-| Windows | macOS / Linux | What it does |
+| Windows | macOS, Linux | |
 |---|---|---|
-| `-PlanOnly` | `--plan` | Show what would be installed; change nothing |
-| `-Full` | `--full` | Also install the free local AI voice (Kokoro) and local captions (Parakeet / whisper.cpp) |
-| `-SkillOnly` | `--skill-only` | Copy the skill only; it offers the tools on first use |
-| `-Target <dir>` | `--target <dir>` | Also install into another agent's skills folder |
+| `-PlanOnly` | `--plan` | Only show what would be installed |
+| `-Full` | `--full` | Also the free AI voice and speech recognition |
+| `-SkillOnly` | `--skill-only` | Only the skill; it offers the tools on first use |
+| `-Target <dir>` | `--target <dir>` | Also into another agent's skills folder |
 
-To pass options on Windows: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.ps1))) -Full`.
-On macOS / Linux: `curl -fsSL .../install.sh | bash -s -- --full`.
+With options on Windows: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.ps1))) -Full` ·
+elsewhere: `curl -fsSL …/install.sh | bash -s -- --full`
+</details>
 
-**3. Ask Claude to do it**
+<details><summary><b>Claude app</b> (ZIP upload)</summary>
 
-Paste this into Claude Code:
+Download [video-studio.zip](https://github.com/farukEncoded/claude-video-studio/releases/latest/download/video-studio.zip).
+In Claude: **Plugins** (or **Customize → Skills**) → **Add → Upload**. See [Where it works](#where-it-works).
+</details>
 
-> Install the video-studio skill from https://github.com/farukEncoded/claude-video-studio (use its installer for
-> my system, show me the plan first), then check that the video tools are ready.
+<details><summary><b>Other agents</b></summary>
 
-**4. Other agents**
+`npx skills add farukEncoded/claude-video-studio` ([skills CLI](https://github.com/vercel-labs/skills)), or copy
+`skills/video-studio` into your agent's skills folder. It is a plain `SKILL.md` with scripts.
+</details>
 
-```
-npx skills add farukEncoded/claude-video-studio
-```
+Then say what you want, or type `/video-studio`.
 
-The [skills CLI](https://github.com/vercel-labs/skills) puts it in the right folder for agents that read skills
-(the skill is plain `SKILL.md` + scripts). Then ask your agent to
-"set up video studio" to install the tools.
+## Update
 
-Use one install method per agent: the plugin and a copy in `~/.claude/skills` would both load.
+It tells you when a new version is out and what is new; you choose *now*, *later* or *skip*. Any time you can say:
 
-## First run
+- **"Update video studio"**
+- **"Download video studio fresh"** when something seems broken
+- **"Go back to the earlier version"** (for a copied skill folder)
 
-Ask for anything video-related, or type `/video-studio`:
+Your defaults, keys and videos stay. Plugin users can also use `/plugin` → Installed → Update now.
 
-- "Make a 20-second Instagram ad for https://example.com"
-- "Turn the photos in `D:\Shop\summer` into a promo with a Spanish voice-over"
-- "Make a 5-second intro for my YouTube channel"
-- "Add captions and my logo to `C:\Videos\interview.mp4`, and cut the long pauses"
-- "Export this video for Reels, Feed and YouTube"
-- "Change my defaults: TikTok, French, male voice, minimal style"
+## Voices and languages
 
-The skill checks your tools (`doctor`), loads your defaults, and asks only what is still missing, with a
-recommended answer each time. A create session goes like this:
-
-1. **What and where:** type of video, platforms, length, language.
-2. **Context:** a website, script, notes, assets or a folder. It reads them and pulls out facts, brand colours,
-   logo and images. It never invents prices, reviews or claims.
-3. **Brief and words:** a short brief and a script for you to approve, with 2–3 hook options.
-4. **Voice and music:** AI voice (local Kokoro, or Gemini / ElevenLabs with a key), your own recording, or none.
-   Music is your own track, or free music it finds online for you to pick (licences that allow ads only).
-5. **Build and check:** it builds the HyperFrames project, checks layout, contrast and timing, and looks at
-   still frames before rendering.
-6. **Render and export:** MP4s per platform at −14 LUFS, plus extra language or aspect versions if you want them.
-
-## Languages and voices
+31 languages, with the right fonts, and right to left where needed: English (US, UK), Spanish, French, German, Italian,
+Portuguese, Dutch, Polish, Romanian, Swedish, Turkish, Russian, Ukrainian, Arabic, Persian, Urdu, Hebrew, Hindi, Marathi,
+Bengali, Tamil, Telugu, Indonesian, Malay, Filipino, Vietnamese, Thai, Japanese, Chinese and Korean.
 
 | Voice | Languages | Needs |
 |---|---|---|
-| Kokoro (local, free) | English (US/UK), Spanish, French, Italian, Portuguese, Hindi, Japanese, Chinese | `--full` install or "install local voice" |
-| Gemini TTS | all 31 | a Gemini API key (free tier) |
-| ElevenLabs | all 31, exact word timing | an ElevenLabs API key (free tier) |
-| Your own recording | any | a WAV/MP3/M4A file |
+| Kokoro (on your computer) | English, Spanish, French, Italian, Portuguese, Hindi, Japanese, Chinese | nothing; about 350 MB |
+| Gemini | all | a Google key with a free tier |
+| ElevenLabs | all, exact word timing | an ElevenLabs key with a free tier |
+| Your own recording | any | a phone and a quiet room |
 
-Captions work in every language: from the script's timing, or transcribed locally (Parakeet for 25 European
-languages, whisper.cpp for the rest).
+A key is only asked for when a video needs it. You type it into a small private window, never into the chat, and it is
+stored in `~/.video-studio/.env` on your computer.
 
-## API keys (optional)
+## What gets installed
 
-Only some features need a key: Gemini or ElevenLabs voices, and AI review of video frames. When one is needed,
-the skill says what it unlocks and where to get it, then opens a small private window on your screen where you
-paste the key (hidden input). The key is checked and saved to `~/.video-studio/.env`. Keys never go into the
-chat, the projects or this repo. You can also set `GEMINI_API_KEY` / `ELEVENLABS_API_KEY` in your environment.
-
-## What gets installed, and where
-
-| Tool | Why | When |
+| Tool | For | When |
 |---|---|---|
-| Node.js 22+ | runs HyperFrames and the studio CLI | if missing (winget / Homebrew, else a checksum-verified private copy) |
-| FFmpeg | encoding, cutting, loudness | core |
-| HyperFrames + Chrome headless | renders HTML to video | core |
-| Kokoro (Python venv) | free local AI voice | `--full` or on request |
-| Parakeet / whisper.cpp | local speech-to-text for captions | `--full` or on request |
+| [FFmpeg](https://ffmpeg.org) | cutting, sound, export | always |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) and headless Chrome | turning designs into video | always |
+| Node.js 22 or newer | running it | if missing |
+| [Kokoro](https://github.com/hexgrad/kokoro) | free AI voice | when you want it |
+| Parakeet, whisper.cpp | speech to captions | when you want it |
 
-Your settings, keys and private tool copies live in `~/.video-studio/` (change it with `VIDEO_STUDIO_HOME`).
-Videos go to `~/Videos/video-studio` unless you choose another folder.
+About 250 MB for the basics. You see the plan first. Settings, keys and private tool copies live in `~/.video-studio/`,
+videos in `~/Videos/video-studio` (or a folder you choose). Tools you already have are used, not changed.
 
-## The studio CLI
+**What leaves your computer:** search words for music and photos go to the library's website; with an online voice, the
+script goes to Google or ElevenLabs; once a day it asks GitHub for the newest version number. Nothing else.
 
-The skill drives a zero-dependency Node script you can also run yourself:
+## For developers
+
+Claude drives a script without dependencies that you can run too:
 
 ```
 node ~/.claude/skills/video-studio/scripts/studio.mjs help
 ```
 
-| Command | What it does |
-|---|---|
-| `doctor` · `setup` | check and install tools |
-| `keys status` · `keys set gemini` | API keys (typed in a private window) |
-| `config show` · `config set <key> <value>` · `preset save/use` | defaults and presets |
-| `new "<title>" --type ad --platform reels --lang en` | start a project |
-| `context <url\|folder\|file>` | gather facts and assets |
-| `music search "<mood>"` · `music get <id> --project <p>` | free music and sound effects, with credits |
-| `tts` · `build` · `check` · `render` · `clone --lang es` | voice, build, check, render, translate |
-| `probe` · `sheet` · `cut-silence` · `caption` · `export` | edit and deliver existing videos |
+`start` · `ideas` · `new` · `context` · `voice` · `music` · `photos` · `looks` · `words` · `review` · `render` · `set` · `undo` ·
+`clone` · `transcript` · `clip` · `join` · `mix` · `caption` · `cut-silence` · `export` · `update` · `doctor` · `setup`. Every
+command takes `--json`.
 
-Every command takes `--json` for agents.
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
-## Update and uninstall
+## Something not working?
 
-- Plugin: `claude plugin update video-studio@video-studio`; remove with
-  `claude plugin uninstall video-studio@video-studio`.
-- Installer: run the one-liner again to update. To remove, delete `~/.claude/skills/video-studio`; delete
-  `~/.video-studio` too if you want your settings, keys and private tool copies gone.
+Say "check my video tools", or run `node <skill folder>/scripts/studio.mjs doctor --fresh`: it names what is missing and the
+command that fixes it. More in [setup-and-keys.md](skills/video-studio/references/setup-and-keys.md).
 
-## Troubleshooting
+## Uninstall
 
-Ask Claude "check my video tools", or run `node <skill folder>/scripts/studio.mjs doctor --fresh`. It names
-each missing piece and the exact command that fixes it. More in
-[`setup-and-keys.md`](skills/video-studio/references/setup-and-keys.md).
+Delete `~/.claude/skills/video-studio` (plugin: `claude plugin uninstall video-studio@video-studio`). To remove settings,
+keys and private tools as well, delete `~/.video-studio`.
 
-## Contributing
+## Credits and licence
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Run the tests with
-`node --test "tests/*.test.mjs"` (Node 22+, no video tools needed).
-
-## License
-
-[MIT](LICENSE). HyperFrames, FFmpeg, Kokoro, Parakeet and whisper.cpp are separate projects under their own
-licences; music, fonts and footage you use keep theirs. Free tracks come with their licence and credit line in
-the project's `CREDITS.md`; check them before publishing. Music search sends only your search words to
-Openverse.
+[MIT](LICENSE). HyperFrames, FFmpeg, Kokoro, Parakeet and whisper.cpp are separate projects under their own licences.
+Free music in the built-in list is by [Kevin MacLeod](https://incompetech.com) (CC BY 4.0, credit required); other music and
+photos come from [Openverse](https://openverse.org) and [Wikimedia Commons](https://commons.wikimedia.org), each with its
+licence. Every project keeps a `CREDITS.md` with the lines you need for your post. The bread photo above is
+["Bread loaf"](https://www.rawpixel.com/image/6028765/bread-loaf-free-public-domain-cc0-photo) from rawpixel (CC0). Ideas we
+learned from other open tools are listed in [docs/tool-study.md](docs/tool-study.md).

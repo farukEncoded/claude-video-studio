@@ -1,6 +1,6 @@
 # State — claude-video-studio
 Updated: 2026-12-07 19:35 by claude-desktop/opus-5.5
-Active: none
+Active: claude-desktop/opus-5.6 on T-003 + T-004 since 2026-12-23 18:08
 ## Goal
 Open-source, GitHub-hosted `video-studio` skill: interactive create/edit video flow with presets, languages, keys
 and a one-command toolchain installer.

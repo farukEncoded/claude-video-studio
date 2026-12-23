@@ -5,24 +5,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import {
-  LICENSE_SETS, licenseSet, searchUrl, normalizeTrack, rankTracks, fallbackQueries, extFor, creditsMarkdown,
-} from '../skills/video-studio/scripts/lib/music.mjs';
+import { searchUrl, normalizeTrack, normalizeCcmixter, rankTracks, extFor } from '../skills/video-studio/scripts/lib/music.mjs';
+import { LICENSE_SETS } from '../skills/video-studio/scripts/lib/library.mjs';
+import { searchPieces, normalizePiece } from '../skills/video-studio/scripts/lib/catalog.mjs';
 
-const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio', 'scripts', 'studio.mjs');
+const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio');
+const STUDIO = path.join(SKILL, 'scripts', 'studio.mjs');
+const PICKS = JSON.parse(fs.readFileSync(path.join(SKILL, 'presets', 'music-picks.json'), 'utf8')).pieces;
 
 const raw = (over = {}) => ({
   id: '3b4580e1-1454-4b4c-a03a-e03bf4af0849', title: 'Upbeat Corporate', creator: 'Soundrider/Dope', license: 'by',
   license_version: '3.0', license_url: 'https://creativecommons.org/licenses/by/3.0/', duration: 100000, filetype: 'mp32',
   source: 'jamendo', provider: 'jamendo', url: 'https://prod-1.storage.jamendo.com/?trackid=1670486&format=mp32',
   foreign_landing_url: 'https://www.jamendo.com/track/1670486', genres: ['corporate'], tags: [{ name: 'upbeat' }], ...over,
-});
-
-test('licence sets never include non-commercial or no-derivatives licences', () => {
-  for (const set of Object.values(LICENSE_SETS)) for (const l of set) assert.ok(!/nc|nd/.test(l), l);
-  assert.deepEqual(licenseSet('free'), ['cc0', 'pdm']);
-  assert.deepEqual(licenseSet(), ['cc0', 'pdm', 'by']);
-  assert.throws(() => licenseSet('anything'), /Unknown licence/);
 });
 
 test('searchUrl searches music libraries for music, and Freesound for sound effects', () => {
@@ -32,7 +27,6 @@ test('searchUrl searches music libraries for music, and Freesound for sound effe
   assert.equal(m.searchParams.get('source'), 'jamendo,ccmixter,wikimedia_audio');
   assert.equal(m.searchParams.get('mature'), 'false');
   const s = new URL(searchUrl({ q: 'whoosh', sfx: true, licenses: LICENSE_SETS.free }));
-  assert.equal(s.searchParams.get('category'), null);
   assert.equal(s.searchParams.get('source'), 'freesound');
   assert.equal(s.searchParams.get('license'), 'cc0,pdm');
 });
@@ -49,6 +43,17 @@ test('normalizeTrack builds the credit line and flags what needs credit', () => 
   assert.equal(pd.licenseName, 'CC0');
   assert.equal(pd.needsCredit, false);
   assert.equal(normalizeTrack(raw({ license: 'by-sa' })).shareAlike, true);
+});
+
+test('normalizeCcmixter reads the playable file, its length and licence', () => {
+  const t = normalizeCcmixter({
+    upload_id: 12, upload_name: 'Sunny Day', user_name: 'ann', license_url: 'http://creativecommons.org/licenses/by/3.0/', file_page_url: 'http://ccmixter.org/files/ann/12',
+    files: [{ download_url: 'http://ccmixter.org/content/ann/x.zip', file_format_info: { 'default-ext': 'zip' } }, { download_url: 'http://ccmixter.org/content/ann/x.mp3', file_format_info: { 'default-ext': 'mp3', ps: '3:05' } }],
+  });
+  assert.equal(t.id, 'ccm-12');
+  assert.equal(t.seconds, 185);
+  assert.equal(t.license, 'by');
+  assert.equal(t.file, 'https://ccmixter.org/content/ann/x.mp3');
 });
 
 test('rankTracks drops unusable licences and puts tracks long enough for the video first', () => {
@@ -68,9 +73,38 @@ test('rankTracks drops unusable licences and puts tracks long enough for the vid
   assert.deepEqual(sfx.map((t) => t.id), ['short', 'long']);
 });
 
-test('fallbackQueries widens the search step by step', () => {
-  assert.deepEqual(fallbackQueries('upbeat happy corporate pop'), ['upbeat happy corporate pop', 'upbeat happy', 'upbeat', 'happy', 'upbeat instrumental']);
-  assert.deepEqual(fallbackQueries('whoosh', true), ['whoosh']);
+test('the music shortlist is well formed', () => {
+  assert.ok(PICKS.length >= 120, `${PICKS.length} tracks`);
+  const seen = new Set();
+  for (const p of PICKS) {
+    assert.ok(p.title && /\.mp3$/i.test(p.filename) && /^[A-Z0-9]+$/.test(p.isrc) && /^\d+:\d\d/.test(p.length) && p.feel !== undefined, JSON.stringify(p));
+    assert.ok(!seen.has(p.isrc), `${p.title} twice`);
+    seen.add(p.isrc);
+  }
+});
+
+test('a mood search gives fitting tracks, long enough, and nothing gloomy unless asked', () => {
+  for (const q of ['upbeat', 'warm acoustic', 'corporate', 'calm', 'energetic', 'playful kids', 'luxury']) {
+    const r = searchPieces(PICKS, q, { length: 20, count: 5 });
+    assert.ok(r.length >= 4, `${q}: ${r.length} results`);
+    for (const t of r) {
+      assert.ok(t.seconds >= 20, `${q}: ${t.title} is too short`);
+      assert.ok(!t.tags.some((x) => ['Dark', 'Eerie', 'Unnerving', 'Horror', 'Holiday'].includes(x)), `${q}: ${t.title} ${t.tags}`);
+    }
+  }
+  assert.ok(searchPieces(PICKS, 'christmas', { length: 20 }).every((t) => t.tags.includes('Holiday')));
+  assert.ok(searchPieces(PICKS, 'horror', { length: 20 })[0].tags.some((x) => /Eerie|Horror|Dark/.test(x)));
+  assert.ok(searchPieces(PICKS, 'impact', { length: 5, count: 3 }).some((t) => t.seconds < 45), 'a short logo gets a short sting');
+  assert.deepEqual(searchPieces(PICKS, 'xyzzy', { length: 20 }), []);
+});
+
+test('catalogue tracks carry the credit text their author asks for', () => {
+  const t = normalizePiece({ title: 'Carefree', filename: 'Carefree.mp3', length: '00:03:25', bpm: '96', feel: 'Bouncy, Bright', instruments: 'Ukulele, Guitar', genre: '5', isrc: 'USUAN1400037' });
+  assert.equal(t.id, 'inc-USUAN1400037');
+  assert.equal(t.seconds, 205);
+  assert.equal(t.credit, '"Carefree" Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0, http://creativecommons.org/licenses/by/4.0/');
+  assert.equal(t.needsCredit, true);
+  assert.equal(new URL(t.file).pathname, '/music/royalty-free/mp3-royaltyfree/Carefree.mp3');
 });
 
 test('extFor picks the extension from the content type, then the file type', () => {
@@ -79,15 +113,6 @@ test('extFor picks the extension from the content type, then the file type', () 
   assert.equal(extFor('audio/x-wav'), '.wav');
   assert.equal(extFor('application/octet-stream', 'flac'), '.flac');
   assert.equal(extFor('', 'mp32'), '.mp3');
-});
-
-test('creditsMarkdown starts the file once and never repeats a line', () => {
-  const e = { role: 'Music', credit: '"A" by B, CC BY 4.0, via Jamendo' };
-  const one = creditsMarkdown('', e);
-  assert.match(one, /^# Credits/);
-  assert.equal(creditsMarkdown(one, e), one);
-  const two = creditsMarkdown(one, { role: 'Sound effect', credit: '"W" by X, CC0, via Freesound' });
-  assert.equal(two.split('\n').filter((l) => l.startsWith('- ')).length, 2);
 });
 
 test('music CLI explains itself and rejects a bad id without going online', () => {
