@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio', 'scripts', 'studio.mjs');
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-test-'));
@@ -13,7 +14,7 @@ const env = { ...process.env, VIDEO_STUDIO_HOME: HOME, GEMINI_API_KEY: '', GOOGL
 const run = (...args) => spawnSync(process.execPath, [STUDIO, ...args], { env, encoding: 'utf8', cwd: HOME, timeout: 60000 });
 const runJson = (...args) => { const r = run(...args, '--json'); return { ...r, data: JSON.parse(r.stdout) }; };
 
-test.after(() => fs.rmSync(HOME, { recursive: true, force: true }));
+test.after(() => dropFolder(HOME, { patience: 8000 }));
 
 test('help lists the main commands', () => {
   const r = run('help');

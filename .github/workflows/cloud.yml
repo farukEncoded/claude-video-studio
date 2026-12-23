@@ -19,16 +19,21 @@ concurrency:
 
 jobs:
   session:
-    name: session (Node.js ${{ matrix.node }})
+    name: session (Node.js ${{ matrix.node }}${{ matrix.prepared && ', setup script' || '' }})
     strategy:
       fail-fast: false
       matrix:
-        node: ['22.12.0', '24.4.1']
+        include:
+          - node: '22.12.0'
+          - node: '24.4.1'
+            prepared: 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - name: From an empty session to a video that talks
+        env:
+          SETUP_SCRIPT: ${{ matrix.prepared }}
         run: bash tests/real/cloud/run.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA" ${{ matrix.node }} "$RUNNER_TEMP/results"
       - name: Keep the pictures
         if: always()

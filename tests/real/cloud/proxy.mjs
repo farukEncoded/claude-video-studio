@@ -1,5 +1,5 @@
 // The way out of the stand-in for a cloud session: a small proxy that lets through only the addresses in a list.
-// Usage: node cloud-proxy.mjs <list> [port]    It prints every address once, as "through" or "blocked".
+// Usage: node proxy.mjs <list> [port]    It prints every address once, as "through" or "blocked".
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';

@@ -27,9 +27,13 @@ Ask one question: **Install it (Recommended)** · **Only the skill, tools later*
 Where are you running?
 
 - **Claude Code on their computer:** go on with step 2.
-- **Claude Code in the cloud, working in a repository:** copy `skills/video-studio` into the repository's
-  `.claude/skills/` and commit it if they agree. Say that this setup is not tested yet: rendering needs FFmpeg
-  (`setup --yes`), and downloads of music or voices may be blocked by the network settings.
+- **Claude Code in the cloud** (claude.ai/code or the phone app, working in a repository): one line, run in the main folder of
+  that repository, brings the skill:
+
+  `curl -fsSL https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.sh | bash -s -- --skill-only --no-claude --target .claude/skills`
+
+  Go on with step 3; the folder is `.claude/skills/video-studio`. Offer to commit it, then the next session has it too. Read
+  `references/setup-and-keys.md` → *In the cloud* first: some downloads need the person's OK there.
 - **The Claude app without a computer** (claude.ai, phone): you cannot install it for them. Give them these steps:
   download [video-studio.zip](https://github.com/farukEncoded/claude-video-studio/releases/latest/download/video-studio.zip),
   then in Claude open **Plugins** (or **Customize → Skills**), choose **Add → Upload** and pick the file. Say that there it

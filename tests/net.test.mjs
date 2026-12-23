@@ -9,11 +9,11 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { inRepository, noAnswer, passing, whyNot } from '../skills/video-studio/scripts/lib/net.mjs';
 import { effectiveDefaults } from '../skills/video-studio/scripts/lib/config.mjs';
-import { canUseProxy } from '../skills/video-studio/scripts/lib/util.mjs';
+import { canUseProxy, dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 const CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio', 'scripts', 'studio.mjs');
 const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'studio-net-')));
-test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
+test.after(() => dropFolder(TMP, { patience: 8000 }));
 
 const failed = (cause) => Object.assign(new TypeError('fetch failed'), { cause });
 const refused = failed(Object.assign(new Error('Request was cancelled.'), { cause: Object.assign(new Error('Proxy response (403) !== 200 when HTTP Tunneling'), { name: 'AbortError' }) }));

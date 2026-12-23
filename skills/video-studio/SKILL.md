@@ -34,6 +34,7 @@ takes `--json`: read that, not the text. `<p>` is a project folder.
 | Key | Meaning |
 |---|---|
 | `ready`, `missing` | `false` → **Setup**, then carry on with what they asked. `node` not found → Setup step 0 |
+| `cloud` | The session runs on a computer that is taken away afterwards: read `references/setup-and-keys.md` → In the cloud |
 | `firstRun` | Greet them: **Welcome** |
 | `defaults` | Their "(Recommended)" answers. `mode: "fast"` → ask nothing you can sensibly assume; say your assumptions in one line and go |
 | `canDo`, `couldAdd` | What works now; what one free key or install would add. Mention it only when this video needs it |

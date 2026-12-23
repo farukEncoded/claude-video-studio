@@ -36,11 +36,44 @@ sends nothing about the person. Off: `studio config set updates off`.
 | Place | Works | Notes |
 |---|---|---|
 | Claude Code on a computer (desktop app, terminal, IDE) | everything | Windows, macOS, Linux |
-| Claude Code in the cloud | not tested | Put the folder in the repository's `.claude/skills/`. Node.js and Chrome are there; FFmpeg needs `studio setup --yes`. Music, photo and voice downloads may be blocked by the network settings |
+| Claude Code in the cloud (claude.ai/code, phone) | everything, once the person allows a few addresses | See **In the cloud** below |
 | Claude app / claude.ai chat | words, plans, scripts; rendering not tested | Say so before starting: for finished MP4s they need Claude Code on a computer |
 
-No screen for the key window (SSH, cloud): `keys set` returns a `manual` command, or set the variable in the
-environment settings.
+No screen for the key window (SSH): `keys set` returns a `manual` command.
+
+## In the cloud
+
+`start` returns `cloud` when the session runs on one of Claude's computers instead of theirs. What is different there:
+
+- **How the skill gets there:** in the repository, in `.claude/skills/` (`INSTALL.md` has the one line for it); or once for
+  all cloud sessions, when the person uploads `video-studio.zip` to their skills on claude.ai. The skills folder of their
+  own computer does not come along.
+- **The computer is taken away afterwards.** New projects go into `videos/` of the repository. When a video is done, send
+  the MP4 with your app's tool and offer to commit and push the project folder. Working files stay out by themselves.
+- **Tools:** Node.js and Chrome are there, `studio setup --yes` gets the rest in about a minute. Each new session starts without
+  them. To have them ready every time, the person puts this line into the **Setup script** of the environment:
+  `curl -fsSL https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.sh | bash || true`
+- **Blocked addresses:** usually only sites for developers can be reached. The error names the address. Say in one line what
+  it is for and offer to propose the change for this session's environment; they only accept a card. By hand: menu ⋯ next to
+  the title of the session → **Edit environment** → **Network access** → **Limited** → **Allowed domains**, one per line.
+  It works about a minute later. Propose a whole row at once:
+
+| For | Allow |
+|---|---|
+| the built-in music list | `incompetech.com` |
+| more music and sounds | `api.openverse.org` `*.jamendo.com` `ccmixter.org` `*.freesound.org` `*.wikimedia.org` |
+| free photos | `api.openverse.org` `*.wikimedia.org` `images.rawpixel.com` `cdn.stocksnap.io` |
+| hearing speech: captions, clips, a recorded voice | `huggingface.co` `*.hf.co` |
+| ElevenLabs voices | `api.elevenlabs.io` |
+| their website as material | its own address |
+
+- **Works without any of them:** every design with its fonts, the free voice, Gemini voices, soft sounds, photos and music
+  from the repository, captions from a subtitle file (`--transcript`).
+- **Keys:** there is no screen for the key window. The person writes `GEMINI_API_KEY=…` under **Environment variables** of the
+  environment and starts a new session. Whoever uses that environment can read it, so only in one of their own.
+
+Tried on a stand-in with the same system and the same blocked addresses, not yet in a live session. If something else is in
+the way there, say so plainly and use what works.
 
 ## Keys
 
@@ -78,5 +111,6 @@ chat, don't repeat it; suggest replacing it, and use the window.
 | Music or photo search says the limit is reached | Openverse's daily limit without an account; the built-in music list still works |
 | Windows: "the folder is in use" | a check helper waits up to 5 minutes for the next check; it ends by itself |
 | Linux: FFmpeg asks for a password | a private copy is used instead, or `sudo apt install ffmpeg` |
-| Company proxy, cloud session | `HTTPS_PROXY` is used by itself with Node.js 22.21 or newer (24 too); older ones cannot |
+| Company proxy | `HTTPS_PROXY` is used by itself with Node.js 22.21 or newer (24 too). An older one cannot: `scripts/bootstrap.ps1` / `bootstrap.sh` gets a private copy, and every command then finds it |
+| "The network settings here do not allow …" | In the cloud: **In the cloud** above. In a company: whoever looks after the network |
 | Something in the skill itself is broken | `studio update --fresh --yes`, then `studio start --fresh` |

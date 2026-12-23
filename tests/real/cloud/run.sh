@@ -3,6 +3,7 @@
 # whose only way out is a proxy that lets through what such a session reaches without any setting (addresses.txt).
 # It is made after https://code.claude.com/docs/en/cloud-environments; it is not such a session. Needs Docker.
 #   bash tests/real/cloud/run.sh <owner/repo> <commit, tag or branch on GitHub> [Node.js version] [folder for the results]
+# SETUP_SCRIPT=yes: the line for the environment's setup script runs first, as it would before a session starts.
 set -euo pipefail
 repo="$1"; ref="$2"; node="${3:-22.12.0}"; out="${4:-$(mktemp -d)}"
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../../.." && pwd)"; mkdir -p "$out"
@@ -26,7 +27,7 @@ for _ in $(seq 30); do docker logs studio-proxy 2>&1 | grep -q ready && break; s
 
 p=http://studio-proxy:3128; n=localhost,127.0.0.1; code=0
 docker run --name studio-session --network studio-inside --shm-size=1g -v "$root:/repo:ro" -v "$out:/results" \
-  -e "HTTPS_PROXY=$p" -e "https_proxy=$p" -e "HTTP_PROXY=$p" -e "http_proxy=$p" -e "NO_PROXY=$n" -e "no_proxy=$n" -e "REPO=$repo" -e "REF=$ref" \
+  -e "HTTPS_PROXY=$p" -e "https_proxy=$p" -e "HTTP_PROXY=$p" -e "http_proxy=$p" -e "NO_PROXY=$n" -e "no_proxy=$n" -e "REPO=$repo" -e "REF=$ref" -e "SETUP_SCRIPT=${SETUP_SCRIPT:-}" \
   studio-cloud bash /repo/tests/real/cloud/session.sh || code=$?
 echo; echo "== what the proxy saw"; docker logs studio-proxy 2>&1 | grep -v ready | sort
 exit "$code"

@@ -35,7 +35,7 @@ export function whyNot(url, e, { env = process.env, node = process.versions.node
     return {
       blocked: true, why: `the network settings here do not allow ${host}`,
       fix: inCloud(env)
-        ? `The person can allow it: menu ⋯ next to the title of this session → Edit environment → Network access → Limited, and ${host} on a line of its own under Allowed domains. It works about a minute later.`
+        ? `Offer to propose ${host} for the environment of this session; the person only accepts a card. By hand: menu ⋯ next to the title of this session → Edit environment → Network access → Limited, and ${host} on a line of its own under Allowed domains. It works about a minute later.`
         : `Whoever looks after this network can allow ${host}.`,
     };
   }

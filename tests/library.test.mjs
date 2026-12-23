@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-library-'));
 process.env.VIDEO_STUDIO_HOME = HOME;
@@ -11,7 +12,7 @@ const lib = await import('../skills/video-studio/scripts/lib/library.mjs');
 const { rankPhotos, shapeOf, normalizeImage, cmdPhotos } = await import('../skills/video-studio/scripts/lib/photos.mjs');
 const realFetch = globalThis.fetch;
 test.afterEach(() => { globalThis.fetch = realFetch; });
-test.after(() => fs.rmSync(HOME, { recursive: true, force: true }));
+test.after(() => dropFolder(HOME, { patience: 8000 }));
 
 const answer = (data, { status = 200, headers = {} } = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', ...headers } });
 

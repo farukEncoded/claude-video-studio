@@ -7,7 +7,8 @@
 - Subtitle files (.srt, .vtt) become word-by-word captions; very long words get smaller letters instead of stopping the video.
 - The pauses can be cut out of a video into a sound file.
 - Choose which part of a photo stays visible: "her head is cut off", "show more of the left side", "fit the whole photo".
-- Works behind a company proxy by itself (Node.js 22.21 or newer, or 24).
+- Works in Claude Code's cloud sessions: one line brings it into your repository, new videos are kept there, and when the network settings block a download, it names the address and how to allow it. Tried on a stand-in with the same limits, not yet in a live session.
+- Works behind a company proxy by itself, and says in plain words why an address does not answer.
 - "Go back to the earlier version" also works after "download it fresh", and a fresh download also repairs a folder shared by several agents.
 - Easier on a new computer: Node.js comes as a private copy without a password prompt, Macs no longer need Homebrew, and on Windows FFmpeg is 145 MB smaller.
 - Windows: when the installer has to stop, it says why in one plain sentence and leaves the window open. A virus scanner or OneDrive that holds a file for a moment no longer stops a command.

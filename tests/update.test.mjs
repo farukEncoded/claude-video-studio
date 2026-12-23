@@ -8,6 +8,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { compareVersions, notesBetween, installMethod, updatePlan, syncDir } from '../skills/video-studio/scripts/lib/update.mjs';
+import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKILL = path.join(ROOT, 'skills', 'video-studio');
@@ -55,7 +56,7 @@ test.before(async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-test.after(() => { server.close(); fs.rmSync(TMP, { recursive: true, force: true }); });
+test.after(() => { server.close(); dropFolder(TMP, { patience: 8000 }); });
 
 /** The server lives in this process, so the command must not block it: spawn, not spawnSync. */
 function studio(dir, home, args, env = {}) {

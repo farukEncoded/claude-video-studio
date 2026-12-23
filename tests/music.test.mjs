@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { searchUrl, normalizeTrack, normalizeCcmixter, rankTracks, extFor } from '../skills/video-studio/scripts/lib/music.mjs';
 import { LICENSE_SETS } from '../skills/video-studio/scripts/lib/library.mjs';
 import { searchPieces, normalizePiece } from '../skills/video-studio/scripts/lib/catalog.mjs';
+import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio');
 const STUDIO = path.join(SKILL, 'scripts', 'studio.mjs');
@@ -128,5 +129,5 @@ test('music CLI explains itself and rejects a bad id without going online', () =
     const noProject = run('music', 'search', 'calm', '--project', home);
     assert.equal(noProject.status, 1);
     assert.match(JSON.parse(noProject.stdout).error, /No project\.json/);
-  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+  } finally { dropFolder(home, { patience: 8000 }); }
 });

@@ -9,12 +9,13 @@ import { fileURLToPath } from 'node:url';
 import { applyChange, sceneForKey, settledTime } from '../skills/video-studio/scripts/lib/revise.mjs';
 import { focusOf, scenesFor, sceneOfCopy, resolveLook, lookCss } from '../skills/video-studio/scripts/lib/project.mjs';
 import { contrast, readableOn, inkOn, isDark } from '../skills/video-studio/scripts/lib/colors.mjs';
+import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio', 'scripts', 'studio.mjs');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-change-'));
 const env = { ...process.env, VIDEO_STUDIO_HOME: path.join(TMP, 'home'), STUDIO_NO_UPDATE_CHECK: '1' };
 const run = (...a) => { const r = spawnSync(process.execPath, [STUDIO, ...a, '--json'], { env, cwd: TMP, encoding: 'utf8', timeout: 60000 }); let data = null; try { data = JSON.parse(r.stdout); } catch { /* shown below */ } return { ...r, data }; };
-test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
+test.after(() => dropFolder(TMP, { patience: 8000 }));
 
 const project = () => ({ template: 'ad', style: 'bold', language: 'en', look: { accent: '#FF0000', motionSpeed: 1 }, copy: { ctaText: 'Shop now' }, media: {}, music: { file: 'a.mp3' }, captions: { enabled: false }, scenes: [{ id: 'hook', duration: 3 }, { id: 'value', duration: 5 }, { id: 'cta', duration: 4 }] });
 const copy = ['hookLine1', 'ctaText', 'offerMain', 'point1'];

@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SOUNDS, soundWav, findSounds, soundPlan } from '../skills/video-studio/scripts/lib/sounds.mjs';
 import { applyChange } from '../skills/video-studio/scripts/lib/revise.mjs';
+import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'video-studio', 'scripts', 'studio.mjs');
 
@@ -65,5 +66,5 @@ test('sounds are switched with one word and placed without the internet', () => 
     assert.deepEqual(sfx.map((s) => [s.at, s.volume]), [[1.5, 0.6], ['cta', 0.3]], 'the same sound can play twice');
     assert.ok(fs.existsSync(path.join(dir, 'assets', 'audio', 'sounds', 'pop.wav')));
     assert.match(run('music', 'get', 'own-nope', '--project', dir).fix, /whoosh/);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { dropFolder(dir, { patience: 8000 }); }
 });

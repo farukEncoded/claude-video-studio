@@ -6,6 +6,7 @@ import path from 'node:path';
 import { parseTime, parseRange, snapRange } from '../skills/video-studio/scripts/lib/clips.mjs';
 import { collectPhotos, photoSeconds, montageSlots, fitMode, titleTime } from '../skills/video-studio/scripts/lib/montage.mjs';
 import { fitFilter } from '../skills/video-studio/scripts/lib/media.mjs';
+import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 test('times can be written the way people write them', () => {
   assert.equal(parseTime('75'), 75);
@@ -31,7 +32,7 @@ test('photos come in the order people expect', () => {
     for (const f of ['photo10.jpg', 'photo2.JPG', 'photo1.png', 'notes.txt']) fs.writeFileSync(path.join(dir, f), '');
     assert.deepEqual(collectPhotos(dir).map((f) => path.basename(f)), ['photo1.png', 'photo2.JPG', 'photo10.jpg']);
     assert.throws(() => collectPhotos(path.join(dir, 'nope')), /No photo or folder/);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { dropFolder(dir, { patience: 8000 }); }
 });
 
 test('every photo stays long enough to see, longer when it has words', () => {

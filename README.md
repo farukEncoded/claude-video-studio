@@ -49,7 +49,7 @@ Change anything later: words, colours, photos, music, length. Small changes take
 | Place | |
 |---|---|
 | Claude Code on Windows, macOS or Linux | Everything |
-| Claude Code in the cloud | Not tested yet. Put `skills/video-studio` in your repository's `.claude/skills/` |
+| Claude Code in the cloud (claude.ai/code, phone) | Everything, with the same line as above. Some downloads need your OK in the network settings; Claude says which and why. Tried on a stand-in with the same limits, not yet in a live session |
 | Claude app or claude.ai, without Claude Code | Planning, scripts and shot lists. Finished MP4s need Claude Code on a computer |
 
 ## Install
