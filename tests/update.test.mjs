@@ -56,7 +56,7 @@ test.after(() => { server.close(); fs.rmSync(TMP, { recursive: true, force: true
 function studio(dir, home, args, env = {}) {
   return new Promise((resolve) => {
     const c = spawn(process.execPath, [path.join(dir, 'scripts', 'studio.mjs'), ...args, '--json'], {
-      env: { ...process.env, VIDEO_STUDIO_HOME: home, STUDIO_UPDATE_BASE: base, STUDIO_UPDATE_ARCHIVE: `${base}/good.tar.gz`, STUDIO_NO_UPDATE_CHECK: '', ...env },
+      env: { ...process.env, VIDEO_STUDIO_HOME: home, HOME: home, USERPROFILE: home, STUDIO_UPDATE_BASE: base, STUDIO_UPDATE_ARCHIVE: `${base}/good.tar.gz`, STUDIO_NO_UPDATE_CHECK: '', ...env },
     });
     let out = ''; let err = '';
     c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { err += d; });
@@ -146,9 +146,10 @@ test('a download that is not this skill never replaces anything', async () => {
 test('start offers an update once a day, and respects skip, later and off', async () => {
   const { dir, home } = installed('offer');
   hits = [];
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ version: 1, defaults: {}, presets: {}, tools: { ffmpeg: '/usr/bin/ffmpeg' } }));   // as the installer leaves it
   const first = await studio(dir, home, ['start']);
   assert.equal(first.data.update?.latest, '9.1.0', first.out + first.err);
-  assert.equal(first.data.firstRun, true);
+  assert.equal(first.data.firstRun, true, 'installing is not the same as having been here');
   const again = await studio(dir, home, ['start']);
   assert.equal(again.data.update?.latest, '9.1.0');
   assert.equal(again.data.firstRun, false);

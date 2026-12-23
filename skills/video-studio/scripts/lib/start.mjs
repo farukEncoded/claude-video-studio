@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readJson, printResult, loadPreset, expandHome, isDir, isFile } from './util.mjs';
-import { effectiveDefaults, configPath } from './config.mjs';
+import { effectiveDefaults, readConfig } from './config.mjs';
 import { doctorReport } from './doctor.mjs';
 import { skillInfo, updateOffer, readState, patchState } from './update.mjs';
 
@@ -65,8 +65,11 @@ export async function cmdStart(args) {
   const update = await updateOffer();                       // first: the computer check blocks, which would time this out
   const doctor = await doctorReport({ fresh: args.fresh });
   const state = readState();
-  const firstRun = Boolean(args.welcome) || (!state.welcomedAt && !isFile(configPath()));
   const eff = effectiveDefaults(args.preset);
+  const recent = recentProjects(eff.outputDir);
+  // The installer already saves tool paths, so a settings file alone does not mean they have been here before.
+  const mine = readConfig();
+  const firstRun = Boolean(args.welcome) || (!state.welcomedAt && !recent.length && !Object.keys(mine.defaults || {}).length && !Object.keys(mine.presets || {}).length);
   const cap = capabilities(doctor.ready);
   const cases = loadPreset('use-cases').cases.filter((c) => usable(c, doctor.ready));
   const starter = ['local-offer', 'product-page', 'photo-montage', 'clean-talking-head', 'youtube-intro'];
@@ -80,7 +83,7 @@ export async function cmdStart(args) {
       type: eff.type, platforms: eff.platforms, length: eff.length, languages: eff.languages, style: eff.style, effort: eff.effort, mode: eff.mode,
       captions: eff.captions, voice: eff.voice, music: eff.music, brand: eff.brand, outputDir: eff.outputDir,
     },
-    update, recent: recentProjects(eff.outputDir), ideas: ideas.map(slim),
+    update, recent, ideas: ideas.map(slim),
   };
   printResult(result, args.json, (r) => {
     const l = [];

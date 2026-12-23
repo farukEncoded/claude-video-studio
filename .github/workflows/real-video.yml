@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: real-video-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   first-video:
     strategy:
