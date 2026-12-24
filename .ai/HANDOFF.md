@@ -1,15 +1,20 @@
-# Handoff — 2026-12-24 02:29 from claude-desktop/opus-5.6 (none) → next: anyone
-Task: T-003, T-004   Result: done (v0.3.1 released; website-studio v0.1.0 released, showcase live)
+# Handoff — 2026-12-24 10:59 from claude-desktop/opus-5.6 (none) → next: anyone
+Task: T-005   Result: done (page live, v0.3.2 released)
 Did:
-- 0.3.0: six looks, self-update, quick changes with undo, photo videos, clips, own voice, review on one sheet, INSTALL.md.
-- 0.3.1: no hidden place data in finished files, .srt/.vtt captions, choose what stays visible of a photo, private Node.js, proxies,
-  Claude's cloud sessions, the installed Chrome as second choice for rendering, "voice ready" only after it has spoken.
+- A public page, https://farukencoded.github.io/claude-video-studio/: the street of Website Studio's page at night with an open-air cinema,
+  ten films made with this skill, one ad in six looks, a small change from start to end, five languages.
+- A guide on it (guide.html): four ways (app, terminal, cloud, chat only), "Looks different?" under every step, a search over all answers.
+- 0.3.2: photos fill the picture (their size was read as 0×0), photos are not saved again with every change, letters follow a new background.
 Next:
 - Nothing is open. For what nobody tried yet see STATE.
 Watch out:
+- The guide is written by claude-website-studio `tools/guide/make.mjs` (text.mjs, guide.css) for both pages: never edit `site/custom/guide*.html`
+  or its block in `site/custom.css` here. A change there needs a commit in both repositories.
+- Films and pictures of the page are on the branch `site-media` (folders files/, photos/); after a push there start the workflow `page` by hand.
+- `pages.yml` builds with the release of Website Studio named in it (v0.1.1): raise it there when the page needs something newer.
+- Commit numbers changed on 2026-12-24 (same files and dates): a git copy from before must be cloned again; plugins and folders are fine.
 - `macos-latest` machines on GitHub are scarce: a job that ends "cancelled" after about 20 minutes without a log never got one.
-- `hyperframes render` insists on its own small Chrome unless HYPERFRAMES_BROWSER_PATH is set; `check` takes any Chrome. Setup writes
-  `tools.browser` when the small one cannot be downloaded, and `toolEnv` passes it on.
+- `hyperframes render` insists on its own small Chrome unless HYPERFRAMES_BROWSER_PATH is set; setup writes `tools.browser` when needed.
 - Behind a proxy Node.js 24.0 to 24.4 follows it for fetch only: `canUseProxy` and both bootstraps ask for 22.21 or 24.5.
 - `net.mjs`, `update.mjs` and the installers exist in both studios on purpose (D-014). Change them in both repositories.
 - The updater reads version.json and CHANGELOG.md from main (the first six bullets are shown): raise the version only with the tag.
