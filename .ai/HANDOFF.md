@@ -6,8 +6,8 @@ Did:
 - A guide on it (guide.html): four ways (app, terminal, cloud, chat only), "Looks different?" under every step, a search over all answers.
 - 0.3.2: photos fill the picture (their size was read as 0×0), photos are not saved again with every change, letters follow a new background.
 Next:
-- The Mac jobs of the 0.3.2 push were still waiting for a machine at 11:05 (Windows and Linux passed): `gh run view 51517281090` (a whole
-  film), 51517281389 and 51517694660 (unit tests). If one failed, look at it first; otherwise nothing is open.
+- Nothing is open. 0.3.2 passed on Windows, macOS and Linux, a whole film included; only the second run of the tests, for the tag, got no Mac at
+  first and was started again.
 - For what nobody tried yet see STATE.
 Watch out:
 - The guide is written by claude-website-studio `tools/guide/make.mjs` (text.mjs, guide.css) for both pages: never edit `site/custom/guide*.html`
