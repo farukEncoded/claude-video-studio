@@ -3,9 +3,9 @@
 Make and edit videos by chatting with Claude. Say what you need, answer a few quick questions, approve the pictures, and
 get finished MP4s sized for Reels, TikTok, YouTube or your website. Free, open source, and made on your own computer.
 
-**[Watch three sample films](https://farukencoded.github.io/claude-website-studio/#videos)**
+**[See the page with ten films](https://farukencoded.github.io/claude-video-studio/)** · **[The guide: every step, and help when something is in the way](https://farukencoded.github.io/claude-video-studio/guide.html)**
 
-![The same bakery ad in six looks: bold, minimal, luxury, playful, tech and corporate](docs/img/looks.jpg)
+[![A harbour street at night with an open-air cinema; every house has its own film, made with this skill](docs/img/street.jpg)](https://farukencoded.github.io/claude-video-studio/)
 
 ## Start with one line
 
@@ -31,6 +31,8 @@ Claude shows you what it will install, asks once, and walks you through your fir
 | A small change | "Make the headline shorter and the yellow darker." · "Undo that." |
 
 No idea yet? Say **"Show me ideas for my hair salon"**. It knows 18 common jobs and gives you prompts to copy.
+
+![The same bakery ad in six looks: bold, minimal, luxury, playful, tech and corporate](docs/img/looks.jpg)
 
 ## How it goes
 
@@ -168,7 +170,7 @@ Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Changes: [CHANGEL
 
 ## Something not working?
 
-Say "check my video tools", or run `node <skill folder>/scripts/studio.mjs doctor --fresh`: it names what is missing and the
+The [guide](https://farukencoded.github.io/claude-video-studio/guide.html#help) has an answer for every message we know, with a search. Or say "check my video tools", or run `node <skill folder>/scripts/studio.mjs doctor --fresh`: it names what is missing and the
 command that fixes it. More in [setup-and-keys.md](skills/video-studio/references/setup-and-keys.md).
 
 ## Uninstall
@@ -178,8 +180,8 @@ keys and private tools as well, delete `~/.video-studio`.
 
 ## Also from this project
 
-**[Website Studio](https://github.com/farukEncoded/claude-website-studio)**: the same idea for websites. Say what you need, get
-a finished site, and publish it.
+**[Website Studio](https://farukencoded.github.io/claude-website-studio/)**: the same idea for websites. Say what you need, get a finished site, and publish it. Its page shows
+the same street by day. ([On GitHub](https://github.com/farukEncoded/claude-website-studio))
 
 ## Credits and licence
 

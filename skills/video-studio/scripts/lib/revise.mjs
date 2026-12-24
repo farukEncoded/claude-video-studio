@@ -12,6 +12,7 @@ import { readState, patchState } from './update.mjs';
 import { effectiveDefaults } from './config.mjs';
 import { hyperframes } from './tools.mjs';
 import { downloadFont } from './fonts.mjs';
+import { contrast, inkOn, parseHex, readableOn, shade } from './colors.mjs';
 import { BUNDLED_FONTS, buildAny, checkPage, focusOf, formatFindings, resolveLook, sceneOfCopy } from './project.mjs';
 
 const LAYOUTS = ['poster', 'editorial', 'luxe', 'sticker', 'console', 'panel'];
@@ -136,6 +137,22 @@ export function applyChange(pj, key, raw, { copy = [], brand = {} } = {}) {
   const known = [...copy, ...LOOK_KEYS, ...Object.keys(MEDIA_KEYS), 'heroFocus', 'proofFocus', 'style', 'font', 'pace', 'length', 'captions', 'music', 'voice', 'scene.<id>'];
   const near = nearest(key, known);
   throw new UserError(`"${key}" is not something this project can change.`, near.length ? `Did you mean: ${near.join(', ')}?` : `Try one of: ${known.slice(0, 24).join(', ')}`);
+}
+
+/**
+ * A new background or accent takes along what stands on it, so that words stay readable: "cream instead of green"
+ * needs dark letters. Colours named in the same change are left alone. Returns what else changed.
+ */
+export function followColours(pj, changes) {
+  const look = pj.look || {}; const named = new Set(changes.map((c) => c.key)); const also = [];
+  const put = (k, v, follows) => { if (named.has(`look.${k}`) || look[k] === v) return; also.push({ key: `look.${k}`, from: look[k] ?? null, to: v, follows }); look[k] = v; };
+  if (named.has('look.bg') && parseHex(look.bg)) {
+    const ink = inkOn(look.bg, '#111111'); const light = ink === '#FFFFFF'; put('bg2', shade(look.bg, light ? 0.08 : -0.05), 'look.bg');
+    if (contrast(look.ink, look.bg) < 4.5) put('ink', ink, 'look.bg');
+    if (contrast(look.muted, look.bg) < 4.5) put('muted', readableOn(light ? '#B8B8C6' : '#5E5E66', look.bg), 'look.bg');
+  }
+  if (named.has('look.accent') && parseHex(look.accent) && contrast(look.accentInk, look.accent) < 4.5) put('accentInk', inkOn(look.accent), 'look.accent');
+  return also;
 }
 
 /** Which scene shows a change best. */
@@ -274,6 +291,7 @@ export async function cmdSet(args) {
   const eff = effectiveDefaults(args.preset);
   const copy = copyKeys(dir, pj);
   const changes = pairs.map((p) => { const i = p.indexOf('='); return applyChange(pj, p.slice(0, i), p.slice(i + 1), { copy, brand: { ...(eff.brand || {}), ...(pj.brand || {}) } }); });
+  changes.push(...followColours(pj, changes));
   saveHistory(dir, pairs.join('  ').slice(0, 200));
 
   const warnings = [];

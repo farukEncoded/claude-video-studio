@@ -179,6 +179,12 @@ test('a git clone is pulled, never written over, and only counts as changed when
   assert.ok(fs.existsSync(path.join(dir, 'new-file.md')));
   const again = await studio(dir, home, ['update', '--fresh', '--yes']);
   assert.equal(again.data?.changed, false, again.out + again.err);
+
+  // the history on GitHub was written anew: say how to get a fresh copy, not the pull that just failed
+  git(origin, 'commit', '-q', '--amend', '-m', 'two, said differently');
+  const apart = await studio(dir, home, ['update', '--fresh', '--yes']);
+  assert.match(apart.data?.error || '', /history differs/, apart.out + apart.err);
+  assert.match(apart.data?.fix || '', /git clone https:/);
 });
 
 test('a download that is not this skill never replaces anything', async () => {

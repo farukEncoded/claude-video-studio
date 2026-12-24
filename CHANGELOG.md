@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2 — 2026-12-24
+
+- Photo videos: photos fill the picture now. Until 0.3.1 every photo stood between blurred borders, because its size was not read. Rather with borders? Say "fit the whole photo".
+- Photos are no longer saved again with every small change, so they stay sharp.
+- "Cream instead of green": the letters turn dark by themselves when the new background is light, and the other way round.
+- New: a page with ten films, a step-by-step guide and help for when something is in the way: [farukencoded.github.io/claude-video-studio](https://farukencoded.github.io/claude-video-studio/).
+- A Git copy whose history no longer matches the one on GitHub is told how to get a fresh copy.
+
 ## 0.3.1 — 2026-12-24
 
 - Privacy: finished videos no longer contain the place where a phone filmed them, its model or your notes. Clips cut, joined, mixed or exported with 0.3.0 or older from phone footage still do: export them again before you share them.

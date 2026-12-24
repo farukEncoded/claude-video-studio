@@ -25,6 +25,8 @@ Active index:
 - D-022 Finished files carry no place, phone or notes; HyperFrames usage data is off
 - D-023 Cloud sessions: files one by one, projects in the repository, blocked addresses named, a stand-in to test
 - D-024 The installed Chrome renders when HyperFrames' own cannot be downloaded; "ready" means tried
+- D-025 The public page is the street by night, built with Website Studio; its films are on a branch of their own
+- D-026 Letters follow a new background when they would no longer be readable
 
 ## D-001 One skill `video-studio` — active
 2026-12-07 · claude-desktop/opus-5.5 · task: T-001
@@ -206,3 +208,17 @@ Decision: when HyperFrames cannot download its small browser, setup stores the i
 The free voice counts as ready only after it has spoken a sentence. Behind a proxy Node.js must be 22.21 or 24.5.
 Why: a stand-in session said "READY" although nothing could be rendered or spoken. Rejected: always the installed Chrome (slower, and it
 changes with every update of the browser).
+
+## D-025 A page of its own: the street by night — active
+2026-12-24 · claude-desktop/opus-5.6 · depends on: D-014 · task: T-005
+Decision: `site/` is a Website Studio project (the same street as on its page, after dark, with an open-air cinema); `pages.yml` builds it with
+the release of Website Studio named there and publishes it. Films and pictures are on the orphan branch `site-media`. The guide is written by
+claude-website-studio `tools/guide/` for both pages.
+Why: the pair shows both skills at work and leads people from one to the other; installs, plugins and clones of `main` stay small.
+Rejected: films in `main` (every install would download 16 MB more), Git LFS (another program to install, and a limit on traffic), one page for both skills.
+
+## D-026 Letters follow the background — active
+2026-12-24 · claude-desktop/opus-5.6 · depends on: D-012 · task: T-005
+Decision: `set bg=…` also sets the second background, the letters and the muted letters when their contrast falls below 4.5, and `accent=…` the
+letters on it; what the person named themself is never touched, and the answer lists what followed.
+Why: "cream instead of green" gave light letters on cream without a word of warning.

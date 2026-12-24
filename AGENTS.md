@@ -22,9 +22,11 @@ saved defaults, voice and captions in 31 languages, free music and photos, self-
 - `.claude-plugin/` — the repo is a one-plugin Claude Code marketplace (`video-studio@video-studio`).
 - `tests/` — `node --test` unit tests; `tests/real/first-video.mjs` makes a real video with an installed skill,
   `tests/real/cloud/` does it in a stand-in for Claude's cloud (Docker, a filtering proxy).
-- `tools/` — `pack.mjs` (release ZIP), `music-picks.mjs`. `docs/` — tool study, pictures for the README.
+- `site/` — the public page (ten films on a street at night, and the guide), a Website Studio project; `tools/site.mjs` builds it.
+  Its films and pictures are on the branch `site-media`, so that nobody who installs the skill downloads them.
+- `tools/` — `pack.mjs` (release ZIP), `music-picks.mjs`, `site.mjs`. `docs/` — tool study, pictures for the README.
 - `.github/workflows/` — `ci.yml` (unit tests on 3 OSes), `real-video.yml` (installer + real video on clean machines),
-  `cloud.yml` (the stand-in for the cloud), `release.yml` (tag `vX.Y.Z` → release with `video-studio.zip`).
+  `cloud.yml` (the stand-in for the cloud), `pages.yml` (builds and publishes the page), `release.yml` (tag `vX.Y.Z` → release with `video-studio.zip`).
 
 ## Commands
 - Tests: `node --test "tests/*.test.mjs"` (a bare folder argument fails on Node 22)
@@ -32,6 +34,9 @@ saved defaults, voice and captions in 31 languages, free music and photos, self-
 - Installer dry run: `powershell -File install.ps1 -PlanOnly -NoClaude -Target <dir>` · `bash install.sh --plan --no-claude --target <dir>`
 - Doctor: `node skills/video-studio/scripts/studio.mjs doctor` · all commands: `… studio.mjs help`
 - A real video, start to finish (needs the video tools): `node tests/real/first-video.mjs skills/video-studio <work folder> [--voice]`
+- The page: `node tools/site.mjs _site --check` (needs a copy of claude-website-studio next to this repo, or `--studio <folder>`)
+- The guide has one source for both skills, in claude-website-studio: `node ../claude-website-studio/tools/guide/make.mjs video site`.
+  Never edit `site/custom/guide*.html` or its block in `site/custom.css` by hand.
 - Release: raise `version.json`, `plugin.json` and `CHANGELOG.md` together, then tag (see CONTRIBUTING.md)
 - After adding or removing a skill file: `node tools/pack.mjs --list` (writes `files.txt`, which cloud installs read)
 - Try things without touching your own settings: set `VIDEO_STUDIO_HOME` to an empty folder
@@ -44,6 +49,8 @@ saved defaults, voice and captions in 31 languages, free music and photos, self-
 - Templates must pass `studio check` with 0 errors at 9:16, 16:9, 1:1 and 4:5, in every style.
 - Write for people who have never seen a terminal: plain words in everything they read, no jargon in questions.
 - Free media: only licences that allow ads and changes, always with the credit line.
+- Commits and tags: the committer is a GitHub no-reply address, never a personal one. With `--author` alone git still writes the
+  computer's own identity, so set `GIT_COMMITTER_NAME` and `GIT_COMMITTER_EMAIL` as well.
 
 ## Roles
 None assigned. Do what the user asks; follow the shared protocol.

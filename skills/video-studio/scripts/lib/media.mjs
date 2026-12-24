@@ -10,11 +10,15 @@ export function probe(file) {
   const { ffprobe } = requireFfmpeg();
   if (!fs.existsSync(file)) throw new UserError(`File not found: ${file}`);
   const r = runCapture(ffprobe, ['-v', 'error', '-show_entries',
-    'format=duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,r_frame_rate,color_transfer,sample_rate,channels:stream_tags=rotate:stream_side_data=rotation',
+    'format=format_name,duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,r_frame_rate,color_transfer,sample_rate,channels:stream_disposition=attached_pic:stream_tags=rotate:stream_side_data=rotation',
     '-of', 'json', file], { timeout: 60000 });
   if (r.code !== 0) throw new UserError(`ffprobe could not read ${path.basename(file)}: ${r.stderr.trim().slice(-300)}`);
-  const j = JSON.parse(r.stdout);
-  const v = (j.streams || []).find((s) => s.codec_type === 'video' && s.codec_name !== 'mjpeg' && s.codec_name !== 'png');
+  return mediaInfo(JSON.parse(r.stdout), file);
+}
+
+/** What ffprobe answered, in the words the commands use. The cover picture inside a song or a film is not its video. */
+export function mediaInfo(j, file) {
+  const v = (j.streams || []).find((s) => s.codec_type === 'video' && !s.disposition?.attached_pic);
   const a = (j.streams || []).find((s) => s.codec_type === 'audio');
   const [fn, fd] = String(v?.r_frame_rate || '0/1').split('/').map(Number);
   let rotation = Number(v?.tags?.rotate || 0);
@@ -22,7 +26,7 @@ export function probe(file) {
   if (sd) rotation = Number(sd.rotation);
   let width = v?.width || 0; let height = v?.height || 0;
   if (Math.abs(rotation) === 90 || Math.abs(rotation) === 270) [width, height] = [height, width];
-  const isImage = v && (!j.format?.duration || ['png', 'mjpeg', 'webp', 'gif', 'bmp', 'tiff'].includes(v.codec_name)) && !a;
+  const isImage = v && !a && (!Number(j.format?.duration) || /image2|_pipe|^gif$/.test(j.format?.format_name || ''));
   return {
     file: path.resolve(file),
     kind: v ? (isImage ? 'image' : 'video') : a ? 'audio' : 'other',

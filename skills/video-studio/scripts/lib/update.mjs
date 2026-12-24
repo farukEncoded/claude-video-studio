@@ -333,7 +333,9 @@ export async function cmdUpdate(args) {
     for (const step of plan.steps) {
       say(`> ${how.method === 'plugin' ? 'claude' : how.method === 'clone' ? 'git' : 'npx'} ${step.join(' ')}`);
       const r = run(step);
-      if (r.code !== 0) throw new UserError(`The update stopped: ${(r.stderr || r.stdout).trim().slice(-300)}`, plan.manual);
+      const said = (r.stderr || r.stdout).trim();
+      if (r.code !== 0 && how.method === 'clone' && /fast-forward|divergent|unrelated histories/i.test(said)) throw new UserError('This Git copy cannot be updated in place: its history differs from the one on GitHub.', `Get a fresh copy: git clone https://github.com/${info.repo}.git (settings, keys and videos are kept elsewhere and stay)`);
+      if (r.code !== 0) throw new UserError(`The update stopped: ${said.slice(-300)}`, plan.manual);
     }
     detail = { version: latest.version };
     if (before && before === commit()) return printResult({ ok: true, ...base, changed: false }, args.json, (r) => `This clone is already the same as on GitHub (version ${r.installed}).`);

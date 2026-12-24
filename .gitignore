@@ -27,3 +27,10 @@ test-output/
 # OS
 .DS_Store
 Thumbs.db
+
+# the public page: built, and filled with films from the branch site-media
+site/files/
+site/photos/
+site/.studio/
+site/docs/
+_site/

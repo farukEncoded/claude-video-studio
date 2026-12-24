@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "name": "Video Studio",
+  "lang": "en",
+  "url": "https://farukencoded.github.io/claude-video-studio/",
+  "business": "WebSite",
+  "share": "photos/share.png",
+  "notice": "[By day: websites](https://farukencoded.github.io/claude-website-studio/) **By night: films**",
+  "look": {
+    "style": "ledger",
+    "accent": "#FFC233",
+    "ink": "#0D1730",
+    "dark": "#0A1430",
+    "tint": "#DDE4F5",
+    "fonts": {
+      "heading": "Besley"
+    }
+  },
+  "nav": {
+    "links": [
+      {
+        "text": "Films",
+        "to": "index#programme"
+      },
+      {
+        "text": "Guide",
+        "to": "guide"
+      },
+      {
+        "text": "Questions",
+        "to": "index#questions"
+      }
+    ],
+    "button": {
+      "text": "Get it",
+      "to": "index#get"
+    }
+  },
+  "pages": [
+    {
+      "slug": "index",
+      "title": "Video Studio: tell Claude what you need, get the film",
+      "description": "A free skill for Claude that makes ads, intros, photo films, captions and clips. Ten sample films, six looks, and a guide for every step.",
+      "sections": [
+        {
+          "kind": "custom",
+          "id": "street",
+          "tone": "dark",
+          "file": "street.html"
+        },
+        {
+          "kind": "steps",
+          "id": "how",
+          "tone": "dark",
+          "title": "How it goes",
+          "items": [
+            {
+              "title": "Say what you need",
+              "text": "One sentence is enough. A link, notes, photos or your own footage help."
+            },
+            {
+              "title": "Answer a few questions",
+              "text": "Length, shape, language, voice. Each has a recommended answer."
+            },
+            {
+              "title": "Agree on the words",
+              "text": "Three ways to begin, and the script line by line. Prices and claims come only from you."
+            },
+            {
+              "title": "Pick a look",
+              "text": "Your own film in three looks, on one picture."
+            },
+            {
+              "title": "Approve one sheet",
+              "text": "Every scene side by side. Then it makes the film, in the right size for each place."
+            }
+          ]
+        },
+        {
+          "kind": "custom",
+          "id": "programme",
+          "tone": "dark",
+          "file": "programme.html"
+        },
+        {
+          "kind": "custom",
+          "id": "looks",
+          "tone": "dark",
+          "file": "looks.html"
+        },
+        {
+          "kind": "custom",
+          "id": "changes",
+          "tone": "tint",
+          "file": "changes.html"
+        },
+        {
+          "kind": "custom",
+          "id": "languages",
+          "tone": "tint",
+          "file": "languages.html"
+        },
+        {
+          "kind": "custom",
+          "id": "yours",
+          "file": "yours.html"
+        },
+        {
+          "kind": "code",
+          "id": "get",
+          "tone": "tint",
+          "title": "Get Video Studio",
+          "text": "The first way suits most people: Claude does the work and explains it. [The guide](guide) shows every step and what to do when something is in the way.",
+          "items": [
+            {
+              "title": "Ask Claude (in Claude Code)",
+              "code": "Install the video-studio skill from https://github.com/farukEncoded/claude-video-studio and start it."
+            },
+            {
+              "title": "As a plugin",
+              "code": "claude plugin install video-studio --marketplace farukEncoded/claude-video-studio"
+            },
+            {
+              "title": "Windows, in PowerShell",
+              "code": "irm https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.ps1 | iex"
+            },
+            {
+              "title": "Mac and Linux, in a terminal",
+              "code": "curl -fsSL https://raw.githubusercontent.com/farukEncoded/claude-video-studio/main/install.sh | bash"
+            }
+          ],
+          "button": {
+            "text": "Open the guide",
+            "to": "guide"
+          },
+          "button2": {
+            "text": "Look inside on GitHub",
+            "to": "https://github.com/farukEncoded/claude-video-studio"
+          }
+        },
+        {
+          "kind": "faq",
+          "id": "questions",
+          "title": "Before you start",
+          "items": [
+            {
+              "q": "What does it cost?",
+              "a": "The skill is free, for business too (MIT licence). You need Claude Code; [claude.com/pricing](https://claude.com/pricing) shows which plans include it. A key for extra voices is only asked for when a film needs it, and the usual ones have a free tier."
+            },
+            {
+              "q": "Do I need to know about editing?",
+              "a": "No. You say what you want in your own words and look at pictures. It runs the tools for you."
+            },
+            {
+              "q": "May I use the films for ads?",
+              "a": "Yes. The free music and photos it offers allow ads. Some want a credit line; it gives you that line together with the film."
+            },
+            {
+              "q": "Is it a real voice?",
+              "a": "It is an AI voice. A free one runs on your own computer in eight languages. You can also use Google or ElevenLabs with your own key, or record yourself with your phone."
+            },
+            {
+              "q": "What gets installed?",
+              "a": "The skill, and what is missing of FFmpeg, HyperFrames, a small Chrome and Node.js: about 300 MB. Claude shows you the list and asks first. [More in the guide](https://farukencoded.github.io/claude-video-studio/guide.html#yes)."
+            },
+            {
+              "q": "Do my files stay with me?",
+              "a": "Yes, films are made on your own computer. With an online voice the script goes to Google or ElevenLabs; what else leaves your computer is [listed on GitHub](https://github.com/farukEncoded/claude-video-studio#what-gets-installed)."
+            },
+            {
+              "q": "What can it not do?",
+              "a": "It does not film, and it does not generate people or places. It works with your photos and footage, free photos, type, music and voice."
+            },
+            {
+              "q": "Are these real businesses?",
+              "a": "No. Little Harbour does not exist, and neither do the people and prices. The films are real, and so is the way they were made."
+            }
+          ]
+        },
+        {
+          "kind": "custom",
+          "id": "day",
+          "tone": "tint",
+          "file": "day.html"
+        }
+      ]
+    },
+    {
+      "slug": "guide",
+      "title": "Guide: install Video Studio and make your first film",
+      "description": "Every step from an empty computer to your first film: open Claude Code, paste one line, choose a look. With answers for everything that can go wrong while downloading.",
+      "sections": [
+        {
+          "kind": "custom",
+          "id": "guide-top",
+          "tone": "dark",
+          "file": "guide-top.html"
+        },
+        {
+          "kind": "custom",
+          "id": "guide",
+          "file": "guide.html"
+        },
+        {
+          "kind": "code",
+          "id": "sister",
+          "tone": "dark",
+          "title": "You have the film. Now the page it belongs on.",
+          "text": "Website Studio is the sister skill: the same way of working, for websites. Both can be installed next to each other.",
+          "items": [
+            {
+              "title": "Paste this into Claude Code",
+              "code": "Install the website-studio skill from https://github.com/farukEncoded/claude-website-studio and start it."
+            }
+          ],
+          "button": {
+            "text": "See the street by day",
+            "to": "https://farukencoded.github.io/claude-website-studio/"
+          },
+          "button2": {
+            "text": "Its guide",
+            "to": "https://farukencoded.github.io/claude-website-studio/guide.html"
+          }
+        }
+      ]
+    }
+  ],
+  "footer": {
+    "text": "A page made with Website Studio, about Video Studio.",
+    "links": [
+      {
+        "text": "Guide",
+        "to": "guide"
+      },
+      {
+        "text": "Website Studio",
+        "to": "https://farukencoded.github.io/claude-website-studio/"
+      },
+      {
+        "text": "Video Studio on GitHub",
+        "to": "https://github.com/farukEncoded/claude-video-studio"
+      },
+      {
+        "text": "Report a problem",
+        "to": "https://github.com/farukEncoded/claude-video-studio/issues"
+      }
+    ],
+    "small": "Free and open source (MIT). Independent project, not made or endorsed by Anthropic"
+  }
+}

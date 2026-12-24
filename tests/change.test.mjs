@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { applyChange, sceneForKey, settledTime } from '../skills/video-studio/scripts/lib/revise.mjs';
+import { applyChange, sceneForKey, settledTime, followColours } from '../skills/video-studio/scripts/lib/revise.mjs';
 import { focusOf, scenesFor, sceneOfCopy, resolveLook, lookCss } from '../skills/video-studio/scripts/lib/project.mjs';
 import { contrast, readableOn, inkOn, isDark } from '../skills/video-studio/scripts/lib/colors.mjs';
 import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
@@ -89,6 +89,18 @@ test('each style has its own layout and written-out fonts, readable with any bra
     }
   }
   assert.equal(layouts.size, 6);
+});
+
+test('a new background takes the letters along, unless they were named too', () => {
+  const pj = { look: { bg: '#1F3A2B', bg2: '#334E3F', ink: '#FBF6E9', muted: '#B8B8C6', accent: '#E3A72F', accentInk: '#0B0B0F' } }; const change = (k, v) => { const from = pj.look[k]; pj.look[k] = v; return { key: `look.${k}`, from, to: v }; };
+  const also = followColours(pj, [change('bg', '#F4E9D3')]);
+  assert.deepEqual(also.map((c) => c.key), ['look.bg2', 'look.ink', 'look.muted']); assert.ok(also.every((c) => c.follows === 'look.bg'));
+  for (const on of ['bg', 'bg2']) for (const k of ['ink', 'muted']) assert.ok(contrast(pj.look[k], pj.look[on]) >= 4, `${k} on ${on}`);
+  followColours(pj, [change('bg', '#0E1B2A')]); assert.equal(pj.look.ink, '#FFFFFF'); assert.ok(isDark(pj.look.bg2));
+  assert.deepEqual(followColours(pj, [change('bg', '#101010'), change('ink', '#EEEEEE'), change('bg2', '#202020')]).map((c) => c.key), []);
+  assert.deepEqual(followColours(pj, [change('accent', '#0A3D62')]).map((c) => [c.key, c.to]), [['look.accentInk', '#FFFFFF']]);
+  assert.deepEqual(followColours(pj, [change('accent', '#FFD400')]).map((c) => [c.key, c.to]), [['look.accentInk', '#0B0B0F']]);
+  assert.deepEqual(followColours(pj, [{ key: 'copy.ctaText' }]), []);
 });
 
 test('colour helpers', () => {

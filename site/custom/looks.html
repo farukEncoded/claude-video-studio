@@ -1,0 +1,21 @@
+<div class="in">
+  <div class="hd"><h2 class="h2">The same ad, six times</h2><p class="ld">The words and the photos stay, the look changes. Claude puts your own video in three of them on one picture, and you pick.</p></div>
+  <ul class="six" id="six">
+    <li><video muted loop playsinline preload="none" width="480" height="600" poster="files/look-bold.jpg" src="files/look-bold.mp4" aria-label="The bakery ad in the look bold and loud"></video><b>Bold and loud</b><span class="nt">Type as big as the frame</span></li>
+    <li><video muted loop playsinline preload="none" width="480" height="600" poster="files/look-minimal.jpg" src="files/look-minimal.mp4" aria-label="The bakery ad in the look clean and quiet"></video><b>Clean and quiet</b><span class="nt">Plenty of space, nothing extra</span></li>
+    <li><video muted loop playsinline preload="none" width="480" height="600" poster="files/look-luxury.jpg" src="files/look-luxury.mp4" aria-label="The bakery ad in the look elegant"></video><b>Elegant</b><span class="nt">Fine letters in a thin frame</span></li>
+    <li><video muted loop playsinline preload="none" width="480" height="600" poster="files/look-playful.jpg" src="files/look-playful.mp4" aria-label="The bakery ad in the look playful"></video><b>Playful</b><span class="nt">Stickers that bounce</span></li>
+    <li><video muted loop playsinline preload="none" width="480" height="600" poster="files/look-tech.jpg" src="files/look-tech.mp4" aria-label="The bakery ad in the look technical"></video><b>Technical</b><span class="nt">A fine grid, exact lines</span></li>
+    <li><video muted loop playsinline preload="none" width="480" height="600" poster="files/look-corporate.jpg" src="files/look-corporate.mp4" aria-label="The bakery ad in the look serious"></video><b>Serious</b><span class="nt">Steady, with clear blocks</span></li>
+  </ul>
+  <p class="acts"><button class="btn" type="button" id="six-play" hidden>Pause all six</button></p>
+</div>
+<script>
+// The six loops run together, without sound, only while they are on the screen.
+(function (d) {
+  var list = d.getElementById('six'), all = [].slice.call(list.querySelectorAll('video')), b = d.getElementById('six-play'), stopped = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection || {}).saveData || false, seen = false;
+  function go() { all.forEach(function (v) { if (seen && !stopped) v.play().catch(function () {}); else v.pause(); }); b.textContent = stopped ? 'Play all six' : 'Pause all six'; }
+  b.hidden = false; b.addEventListener('click', function () { stopped = !stopped; seen = true; go(); });
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; go(); }, { threshold: .2 }).observe(list); else go();
+})(document);
+</script>

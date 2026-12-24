@@ -1,0 +1,29 @@
+<div class="in">
+  <div class="tongues">
+    <div class="hd"><h2 class="h2">“Now the same in Arabic”</h2><p class="ld">The photos and the music stay. The words change, with the right letters, and from right to left where a language is read that way.</p>
+      <fieldset><legend class="vh">Language of the film</legend>
+        <label><input type="radio" name="tongue" value="en" checked><span lang="en">English</span></label>
+        <label><input type="radio" name="tongue" value="ar"><span lang="ar">العربية</span></label>
+        <label><input type="radio" name="tongue" value="es"><span lang="es">Español</span></label>
+        <label><input type="radio" name="tongue" value="bn"><span lang="bn">বাংলা</span></label>
+        <label><input type="radio" name="tongue" value="ja"><span lang="ja">日本語</span></label>
+      </fieldset>
+    </div>
+    <div class="stage">
+      <video controls preload="none" playsinline width="1280" height="720" data-l="en" poster="files/hotel.jpg" src="files/hotel.mp4" aria-label="The film of Hotel Marsa: English"></video>
+      <video controls preload="none" playsinline width="1280" height="720" data-l="ar" poster="files/hotel-ar.jpg" src="files/hotel-ar.mp4" aria-label="The film of Hotel Marsa: العربية"></video>
+      <video controls preload="none" playsinline width="1280" height="720" data-l="es" poster="files/hotel-es.jpg" src="files/hotel-es.mp4" aria-label="The film of Hotel Marsa: Español"></video>
+      <video controls preload="none" playsinline width="1280" height="720" data-l="bn" poster="files/hotel-bn.jpg" src="files/hotel-bn.mp4" aria-label="The film of Hotel Marsa: বাংলা"></video>
+      <video controls preload="none" playsinline width="1280" height="720" data-l="ja" poster="files/hotel-ja.jpg" src="files/hotel-ja.mp4" aria-label="The film of Hotel Marsa: 日本語"></video>
+    </div>
+  </div>
+  <p class="allof"><b>31 languages</b> <span><bdi lang="en">English</bdi> · <bdi lang="es">Español</bdi> · <bdi lang="fr">Français</bdi> · <bdi lang="de">Deutsch</bdi> · <bdi lang="it">Italiano</bdi> · <bdi lang="pt">Português</bdi> · <bdi lang="nl">Nederlands</bdi> · <bdi lang="pl">Polski</bdi> · <bdi lang="ro">Română</bdi> · <bdi lang="sv">Svenska</bdi> · <bdi lang="tr">Türkçe</bdi> · <bdi lang="ru">Русский</bdi> · <bdi lang="uk">Українська</bdi> · <bdi lang="ar">العربية</bdi> · <bdi lang="fa">فارسی</bdi> · <bdi lang="ur">اردو</bdi> · <bdi lang="he">עברית</bdi> · <bdi lang="hi">हिन्दी</bdi> · <bdi lang="mr">मराठी</bdi> · <bdi lang="bn">বাংলা</bdi> · <bdi lang="ta">தமிழ்</bdi> · <bdi lang="te">తెలుగు</bdi> · <bdi lang="id">Bahasa Indonesia</bdi> · <bdi lang="ms">Bahasa Melayu</bdi> · <bdi lang="fil">Filipino</bdi> · <bdi lang="vi">Tiếng Việt</bdi> · <bdi lang="th">ไทย</bdi> · <bdi lang="ja">日本語</bdi> · <bdi lang="zh">中文</bdi> · <bdi lang="ko">한국어</bdi></span></p>
+  <p class="nt">English counts twice: British and American. Claude wrote these translations; let somebody who grew up with the language read yours before it goes out.</p>
+</div>
+<script>
+// Changing the language in the middle of the film goes on at the same place.
+document.querySelectorAll('.tongues input').forEach(function (r) { r.addEventListener('change', function () {
+  var all = [].slice.call(document.querySelectorAll('.stage video')), was = all.filter(function (v) { return !v.paused; })[0], now = all.filter(function (v) { return v.dataset.l === r.value; })[0];
+  if (was && was !== now) { var t = was.currentTime; was.pause(); now.currentTime = t; now.play().catch(function () {}); }
+}); });
+</script>

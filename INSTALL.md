@@ -5,6 +5,7 @@ answer its questions:
 
 > Install the video-studio skill from https://github.com/farukEncoded/claude-video-studio and start it.
 
+Every step with pictures, and what to do when something is in the way: [the guide](https://farukencoded.github.io/claude-video-studio/guide.html).
 Prefer to do it yourself? The [README](README.md#install) has every other way.
 
 ---
@@ -22,7 +23,7 @@ first video together.
 > I'll add one folder to your Claude skills, then a few free video tools (about 300 MB).
 
 Ask one question: **Install it (Recommended)** · **Only the skill, tools later** · **Tell me more first**.
-"More" = the table *What gets installed* in the README.
+"More" = the table *What gets installed* in the README, or the page with ten films: https://farukencoded.github.io/claude-video-studio/
 
 Where are you running?
 
@@ -80,4 +81,5 @@ Go through **Create** with them until they have a file they can open. Then tell 
 ### If something goes wrong
 
 Say what happened in one line, then try the fix the command prints (`fix`). Still stuck: `references/setup-and-keys.md` →
-Trouble. Never leave them with half an install and no word about it.
+Trouble. The same help for people, with a search: https://farukencoded.github.io/claude-video-studio/guide.html#help. Never leave them with half an
+install and no word about it.

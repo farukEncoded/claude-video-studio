@@ -12,7 +12,7 @@ pictures the scene that changed (seconds, not a render). Look at the picture bef
 | They say | Do |
 |---|---|
 | "Change the headline to …" | `set <p> hookLine1="…"` (any field from `create-flow.md` §3; `set <p>` alone lists them) |
-| "Another colour", "more like our red" | `set <p> accent=#C8102E` (background `bg`, text `ink`) |
+| "Another colour", "more like our red" | `set <p> accent=#C8102E` (background `bg`, text `ink`; letters follow by themselves when they would no longer be readable) |
 | "Another look", "more elegant" | `looks <p>`, show the sheet, then `set <p> style=luxury` |
 | "Different font" | `set <p> font="Poppins"` (any Google font) |
 | "Too slow", "too hectic" | `set <p> pace=faster` · `pace=slower` · `pace=normal` |

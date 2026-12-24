@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseTime, parseRange, snapRange } from '../skills/video-studio/scripts/lib/clips.mjs';
 import { collectPhotos, photoSeconds, montageSlots, fitMode, titleTime } from '../skills/video-studio/scripts/lib/montage.mjs';
-import { fitFilter } from '../skills/video-studio/scripts/lib/media.mjs';
+import { fitFilter, mediaInfo } from '../skills/video-studio/scripts/lib/media.mjs';
 import { dropFolder } from '../skills/video-studio/scripts/lib/util.mjs';
 
 test('times can be written the way people write them', () => {
@@ -50,6 +50,20 @@ test('title and end card sit on the first and last photo', () => {
   assert.equal(s.photos[1].start, 4.6);
   assert.equal(s.photos[1].textEnd, 7.6);
   assert.deepEqual(s.end, { id: 'end', start: 7.6, duration: 3 });
+});
+
+test('the size of a photo is known, whatever its format', () => {
+  const video = (codec_name, width, height, more = {}) => ({ codec_type: 'video', codec_name, width, height, r_frame_rate: '25/1', disposition: { attached_pic: 0 }, ...more });
+  const sound = { codec_type: 'audio', codec_name: 'aac', sample_rate: '48000' }; const cover = { disposition: { attached_pic: 1 } };
+  const info = (format_name, duration, ...streams) => { const p = mediaInfo({ format: { format_name, ...(duration ? { duration: String(duration) } : {}), size: '1000' }, streams }, 'x'); return [p.kind, p.width, p.height]; };
+  assert.deepEqual(info('image2', 0.04, video('mjpeg', 1600, 1067)), ['image', 1600, 1067]);
+  assert.deepEqual(info('jpeg_pipe', 0, video('mjpeg', 1600, 1067)), ['image', 1600, 1067]);
+  assert.deepEqual(info('png_pipe', 0, video('png', 800, 600)), ['image', 800, 600]);
+  assert.deepEqual(info('webp_pipe', 0.04, video('webp', 800, 600)), ['image', 800, 600]);
+  assert.deepEqual(info('mp3', 180, { ...sound, codec_name: 'mp3' }, video('mjpeg', 500, 500, cover)), ['audio', 0, 0]);
+  assert.deepEqual(info('mov,mp4,m4a,3gp,3g2,mj2', 12, video('png', 300, 300, cover), video('h264', 1080, 1920), sound), ['video', 1080, 1920]);
+  assert.deepEqual(info('avi', 8, video('mjpeg', 640, 480)), ['video', 640, 480]);
+  assert.deepEqual(info('mov,mp4,m4a,3gp,3g2,mj2', 8, video('hevc', 1920, 1080, { side_data_list: [{ rotation: -90 }] }), sound), ['video', 1080, 1920]);
 });
 
 test('a photo of a very different shape is shown whole', () => {

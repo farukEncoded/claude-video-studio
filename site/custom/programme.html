@@ -1,0 +1,27 @@
+<div class="in">
+  <div class="hd"><h2 class="h2">Tonight’s programme</h2><p class="ld">Ten films for ten invented businesses. Next to each one is a sentence that gets you something like it.</p></div>
+  <ul class="prog">
+    <li id="f-hotel" class="wide" style="--r:1.7778"><video controls preload="none" playsinline width="1280" height="720" poster="files/hotel.jpg" src="files/hotel.mp4" aria-label="Hotel Marsa: Photo film, 16 seconds, wide"></video><div><h3 class="h3">Hotel Marsa</h3><p>“Make a calm film from these five photos. One short line on each, soft music.”</p><p class="nt">Photo film, 16 seconds, wide</p></div></li>
+    <li id="f-dentist" class="tall" style="--r:0.5625"><video controls preload="none" playsinline width="720" height="1280" poster="files/dentist.jpg" src="files/dentist.mp4" aria-label="Dr. Okafor: Spoken ad, 14 seconds, for phones"></video><div><h3 class="h3">Dr. Okafor</h3><p>“A reel for people who are afraid of the dentist. A kind voice, with captions.”</p><p class="nt">Spoken ad, 14 seconds, for phones</p></div></li>
+    <li id="f-bakery" class="tall" style="--r:0.8"><video controls preload="none" playsinline width="720" height="900" poster="files/bakery.jpg" src="files/bakery.mp4" aria-label="Bella Bakery: Spoken ad, 14 seconds, for the feed"></video><div><h3 class="h3">Bella Bakery</h3><p>“An ad for my bakery: still warm at seven. They should order on WhatsApp.”</p><p class="nt">Spoken ad, 14 seconds, for the feed</p></div></li>
+  </ul>
+  <ul class="prog">
+    <li id="f-gelato" class="tall" style="--r:0.8"><video controls preload="none" playsinline width="720" height="900" poster="files/gelato.jpg" src="files/gelato.mp4" aria-label="Gelato Lampo: Offer with music, 12 seconds, for the feed"></video><div><h3 class="h3">Gelato Lampo</h3><p>“Two scoops are £3.80, and on Sunday we are at the crane. Make it cheerful.”</p><p class="nt">Offer with music, 12 seconds, for the feed</p></div></li>
+    <li id="f-run" class="tall" style="--r:0.8"><video controls preload="none" playsinline width="720" height="900" poster="files/run.jpg" src="files/run.mp4" aria-label="Harbour Ten: Announcement, 12 seconds, for the feed"></video><div><h3 class="h3">Harbour Ten</h3><p>“Announce our run on 9 May in very big letters. Music that makes you want to start.”</p><p class="nt">Announcement, 12 seconds, for the feed</p></div></li>
+    <li id="f-app" class="wide" style="--r:1.7778"><video controls preload="none" playsinline width="1280" height="720" poster="files/app.jpg" src="files/app.mp4" aria-label="Wakebell: Spoken ad, 15 seconds, wide"></video><div><h3 class="h3">Wakebell</h3><p>“Explain in 15 seconds what our service does. A calm man’s voice, dark, with captions.”</p><p class="nt">Spoken ad, 15 seconds, wide</p></div></li>
+  </ul>
+  <ul class="prog">
+    <li id="f-electrician" class="wide" style="--r:1.7778"><video controls preload="none" playsinline width="1280" height="720" poster="files/electrician.jpg" src="files/electrician.mp4" aria-label="Hollis Electric: Explainer with a voice, 13 seconds, wide"></video><div><h3 class="h3">Hollis Electric</h3><p>“Show how people get a fixed price from us: send a photo, get the price, we come.”</p><p class="nt">Explainer with a voice, 13 seconds, wide</p></div></li>
+    <li id="f-bar" class="tall" style="--r:0.5625"><video controls preload="none" playsinline width="720" height="1280" poster="files/bar.jpg" src="files/bar.mp4" aria-label="Bar Mira: Story, 13 seconds, for phones"></video><div><h3 class="h3">Bar Mira</h3><p>“Something elegant for our stories. Three drinks, jazz, nobody talks.”</p><p class="nt">Story, 13 seconds, for phones</p></div></li>
+    <li id="f-photographer" class="tall" style="--r:1"><video controls preload="none" playsinline width="800" height="800" poster="files/photographer.jpg" src="files/photographer.mp4" aria-label="Ines Falk: Photo film, 15 seconds, square"></video><div><h3 class="h3">Ines Falk</h3><p>“A square film of my six best photographs. No words on them.”</p><p class="nt">Photo film, 15 seconds, square</p></div></li>
+  </ul>
+  <ul class="prog">
+    <li id="f-office" class="wide" style="--r:1.7778"><video controls preload="none" playsinline width="1280" height="720" poster="files/office.jpg" src="files/office.mp4" aria-label="Morrow &amp; Pike: Opener, 5 seconds, wide"></video><div><h3 class="h3">Morrow &amp; Pike</h3><p>“A five-second opener with our name. Serious, one red line.”</p><p class="nt">Opener, 5 seconds, wide</p></div></li>
+    <li class="wide yours" style="--r:1.6"><a href="guide.html"><b>And then yours</b><span>Say what it is about. Claude asks for the rest, one question at a time.</span><span class="go">Open the guide</span></a></li>
+  </ul>
+  <p class="nt cr">Music, shortened: “Almost Bliss”, “A Very Brady Special”, “Morning”, “Move Forward”, “Motivator”, “Blip Stream”, “Groove Grove”, “Bossa Antigua” and “Clear Air” by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The voices are free ones that run on your own computer. Photos: free ones, <a href="https://github.com/farukEncoded/claude-website-studio/blob/main/examples/README.md">all sources</a>.</p>
+</div>
+<script>
+// One sound at a time: a film that starts stops the others.
+document.addEventListener('play', function (e) { if (e.target.muted) return; document.querySelectorAll('video').forEach(function (v) { if (v !== e.target && !v.closest('.six')) v.pause(); }); }, true);
+</script>

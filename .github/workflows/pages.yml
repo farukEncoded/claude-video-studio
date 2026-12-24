@@ -1,0 +1,49 @@
+name: page
+
+# Builds the public page with Website Studio, the sister skill, checks it on three screen sizes and puts it on GitHub Pages.
+# New films go to the branch site-media (folders files/ and photos/); start this by hand afterwards.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'tools/site.mjs', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: farukEncoded/claude-website-studio
+          ref: v0.1.1
+          path: website-studio
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Get the films
+        run: git fetch --depth 1 origin site-media:refs/remotes/origin/site-media
+      - name: Build and check every page
+        run: node tools/site.mjs _site --studio website-studio/skills/website-studio --check
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

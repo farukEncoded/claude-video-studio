@@ -98,6 +98,8 @@ chat, don't repeat it; suggest replacing it, and use the window.
 
 ## Trouble
 
+The same help for people, with every message and a search: https://farukencoded.github.io/claude-video-studio/guide.html#help
+
 | What they see | Do |
 |---|---|
 | "Node.js is too old" | `scripts/bootstrap.ps1` / `bootstrap.sh` |
